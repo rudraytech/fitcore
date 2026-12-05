@@ -1,0 +1,97 @@
+
+name: FitCore - MonsterASP Deployment
+
+on:
+  push:
+    branches:
+      - dev
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore API
+        run: >
+          dotnet restore
+          backend/FitCore.API/FitCore.API.csproj
+          -r win-x86
+
+      - name: Build API
+        run: >
+          dotnet build
+          backend/FitCore.API/FitCore.API.csproj
+          -c Release
+          -r win-x86
+          --no-restore
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/FitCore.Web/package-lock.json
+
+      - name: Install Angular packages
+        working-directory: frontend/FitCore.Web
+        run: npm ci
+
+      - name: Build Angular
+        working-directory: frontend/FitCore.Web
+        run: npm run build -- --configuration production
+
+      - name: Publish API
+        run: >
+          dotnet publish
+          backend/FitCore.API/FitCore.API.csproj
+          -c Release
+          -r win-x86
+          --self-contained false
+          --no-restore
+          -o ./publish
+
+      - name: Copy Angular files
+        shell: pwsh
+        run: |
+          $index = Get-ChildItem `
+            "frontend/FitCore.Web/dist" `
+            -Filter index.html `
+            -File `
+            -Recurse |
+            Select-Object -First 1
+
+          if (-not $index) {
+            throw "Angular index.html not found. Check angular.json."
+          }
+
+          $output = $index.Directory.FullName
+
+          New-Item -ItemType Directory `
+            -Path "./publish/wwwroot" -Force | Out-Null
+
+          Copy-Item "$output/*" `
+            "./publish/wwwroot/" `
+            -Recurse -Force
+
+      - name: Deploy to MonsterASP.NET
+        uses: rasmusbuchholdt/simply-web-deploy@2.1.0
+        with:
+          website-name: ${{ secrets.WEBSITE_NAME }}
+          server-computer-name: ${{ secrets.SERVER_COMPUTER_NAME }}
+          server-username: ${{ secrets.SERVER_USERNAME }}
+          server-password: ${{ secrets.SERVER_PASSWORD }}
+
+    environment:
+      name: dev
