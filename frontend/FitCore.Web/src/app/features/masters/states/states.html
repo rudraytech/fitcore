@@ -1,0 +1,216 @@
+<div class="states-page">
+
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb">
+        <span>Dashboard</span>
+        <span>/</span>
+        <span>Masters</span>
+        <span>/</span>
+        <span>States</span>
+      </div>
+
+      <h2 class="page-title">State Management</h2>
+    </div>
+
+    <button class="btn btn-primary" (click)="openAddForm()">
+      + Add State
+    </button>
+  </div>
+
+  @if (successMessage) {
+    <div class="alert alert-success">
+      {{ successMessage }}
+    </div>
+  }
+
+  @if (errorMessage) {
+    <div class="alert alert-danger">
+      {{ errorMessage }}
+    </div>
+  }
+
+  <div class="content-card">
+
+    <div class="card-toolbar">
+      <h3 class="card-heading">State List</h3>
+
+      <div class="search-box">
+        <input
+          type="text"
+          placeholder="Search state..."
+          [value]="searchText"
+          (input)="onSearch($any($event.target).value)" />
+      </div>
+    </div>
+
+    <div class="table-responsive">
+
+      @if (loading) {
+        <div class="loading-state">
+          <div class="spinner"></div>
+          <p>Loading states...</p>
+        </div>
+      } @else {
+
+        <table class="state-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>State Name</th>
+              <th>State Code</th>
+              <th>Country</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (state of filteredStates; track state.id; let i = $index) {
+              <tr>
+                <td>{{ i + 1 }}</td>
+
+                <td>
+                  <div class="state-name">
+                    <div class="state-avatar">
+                      {{ (state.name ?? '?').charAt(0).toUpperCase() }}
+                    </div>
+                    <span>{{ state.name ?? '-' }}</span>
+                  </div>
+                </td>
+
+                <td>
+                  <span class="code-badge">
+                    {{ state.code ?? '-' }}
+                  </span>
+                </td>
+
+                <td>
+                  {{ getCountryName(state.countryId) }}
+                </td>
+
+                <td>
+                  <button
+                    class="btn btn-danger"
+                    [disabled]="!state.id"
+                    (click)="deleteState(state)">
+                    Delete
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6">
+                  <div class="empty-state">
+                    <p>No states found.</p>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+
+      }
+
+    </div>
+
+    <div class="table-footer">
+      Total States: <strong>{{ filteredStates.length }}</strong>
+    </div>
+
+  </div>
+</div>
+
+<!-- Add State Modal -->
+@if (showForm) {
+  <div class="modal-backdrop">
+    <div class="modal-container">
+
+      <div class="modal-header">
+        <h3 class="modal-title">Add New State</h3>
+
+        <button
+          type="button"
+          class="modal-close"
+          (click)="closeForm()">
+          &times;
+        </button>
+      </div>
+
+      <form [formGroup]="stateForm" (ngSubmit)="saveState()">
+
+        <div class="modal-body">
+
+          <div class="form-group">
+            <label>Country <span class="required">*</span></label>
+
+            <select class="form-control" formControlName="countryId">
+              <option value="">Select Country</option>
+
+              @for (country of countries; track country.id) {
+                <option [value]="country.id">
+                  {{ country.name ?? '-' }}
+                </option>
+              }
+            </select>
+
+            @if (stateForm.controls.countryId.touched && stateForm.controls.countryId.invalid) {
+              <small class="validation-error">
+                Please select a country.
+              </small>
+            }
+          </div>
+
+          <div class="form-group">
+            <label>State Name <span class="required">*</span></label>
+
+            <input
+              type="text"
+              class="form-control"
+              formControlName="name"
+              placeholder="Enter state name" />
+
+            @if (stateForm.controls.name.touched && stateForm.controls.name.invalid) {
+              <small class="validation-error">
+                State name is required.
+              </small>
+            }
+          </div>
+
+          <div class="form-group">
+            <label>State Code <span class="required">*</span></label>
+
+            <input
+              type="text"
+              class="form-control"
+              formControlName="code"
+              placeholder="Enter state code (e.g. UP)" />
+
+            @if (stateForm.controls.code.touched && stateForm.controls.code.invalid) {
+              <small class="validation-error">
+                State code is required.
+              </small>
+            }
+          </div>
+
+        </div>
+
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="closeForm()">
+            Cancel
+          </button>
+
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="saving">
+            {{ saving ? 'Saving...' : 'Save State' }}
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+}

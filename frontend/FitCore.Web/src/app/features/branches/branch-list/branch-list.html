@@ -1,0 +1,324 @@
+<div class="branches-page">
+
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb">
+        Dashboard / Gym Management / <strong>Branches</strong>
+      </div>
+      <h1>Branch Management</h1>
+      <p>Manage individual gym locations and branch information.</p>
+    </div>
+
+    <button class="btn btn-primary" (click)="openAddForm()">
+      + Add Branch
+    </button>
+  </div>
+
+  @if (successMessage) {
+    <div class="alert alert-success">{{ successMessage }}</div>
+  }
+
+  @if (errorMessage && !showModal) {
+    <div class="alert alert-error">{{ errorMessage }}</div>
+  }
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon orange">🏢</div>
+      <div>
+        <span>Total Branches</span>
+        <h2>{{ branches.length }}</h2>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon green">✓</div>
+      <div>
+        <span>Active Branches</span>
+        <h2>{{ activeCount }}</h2>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon red">⏸</div>
+      <div>
+        <span>Inactive Branches</span>
+        <h2>{{ inactiveCount }}</h2>
+      </div>
+    </div>
+  </div>
+
+  <div class="content-card">
+    <div class="card-toolbar">
+      <div>
+        <h3>All Branches</h3>
+        <p>View and manage your gym locations.</p>
+      </div>
+
+      <div class="toolbar-actions">
+        <div class="search-box">
+          <span>⌕</span>
+          <input
+            type="text"
+            [(ngModel)]="searchText"
+            placeholder="Search branches..."
+          />
+        </div>
+
+        <button class="btn btn-outline" (click)="loadBranches()">
+          ↻ Refresh
+        </button>
+      </div>
+    </div>
+
+    @if (loading) {
+      <div class="loading-state">Loading branches...</div>
+    } @else {
+      <div class="table-responsive">
+        <table class="branch-table">
+          <thead>
+            <tr>
+              <th>BRANCH</th>
+              <th>CODE</th>
+              <th>GYM GROUP</th>
+              <th>EMAIL</th>
+              <th>PHONE</th>
+              <th>STATUS</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (branch of filteredBranches; track branch.id) {
+              <tr>
+                <td>
+                  <div class="branch-info">
+                    <div class="branch-avatar">
+                      {{ getInitial(branch.name) }}
+                    </div>
+                    <div>
+                      <strong>{{ branch.name || '-' }}</strong>
+                      <small>{{ branch.address || 'No address' }}</small>
+                    </div>
+                  </div>
+                </td>
+
+                <td>
+                  <span class="code-badge">{{ branch.code || '-' }}</span>
+                </td>
+
+                <td>{{ getParentName(branch.gymId) }}</td>
+                <td>{{ branch.email || '-' }}</td>
+                <td>{{ branch.phoneNumber || '-' }}</td>
+
+                <td>
+                  @if (branch.isActive) {
+                    <span class="status-badge active">Active</span>
+                  } @else {
+                    <span class="status-badge inactive">Inactive</span>
+                  }
+                </td>
+              </tr>
+            }
+
+            @if (filteredBranches.length === 0) {
+              <tr>
+                <td colspan="6" class="empty-state">
+                  No branches found.
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <div class="table-footer">
+      Showing {{ filteredBranches.length }} of {{ branches.length }} branches
+    </div>
+  </div>
+</div>
+
+<!-- Add Branch Modal -->
+@if (showModal) {
+  <div class="modal-backdrop" (click)="closeModal()">
+    <div class="modal-container" (click)="$event.stopPropagation()">
+
+      <div class="modal-header">
+        <div>
+          <h2>Add Branch</h2>
+          <p>Enter the individual gym location details.</p>
+        </div>
+        <button class="close-btn" (click)="closeModal()">×</button>
+      </div>
+
+      @if (errorMessage) {
+        <div class="alert alert-error">{{ errorMessage }}</div>
+      }
+
+      <form #branchForm="ngForm" (ngSubmit)="saveBranch()">
+
+        <h4 class="form-section-title">Branch Information</h4>
+
+        <div class="form-grid">
+
+          <div class="form-group full-width">
+            <label>Parent Gym / Group <span>*</span></label>
+            <select
+              name="gymId"
+              [(ngModel)]="form.gymId"
+              required>
+              <option value="">Select parent</option>
+              @for (group of gymGroups; track group.id) {
+                <option [value]="group.id">
+                  {{ group.name }} ({{ group.code }})
+                </option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Branch Name <span>*</span></label>
+            <input
+              type="text"
+              name="name"
+              [(ngModel)]="form.name"
+              required
+              maxlength="150"
+              placeholder="e.g. FitCore Noida"
+            />
+          </div>
+
+          <div class="form-group">
+            <label>Branch Code <span>*</span></label>
+            <input
+              type="text"
+              name="code"
+              [(ngModel)]="form.code"
+              required
+              maxlength="50"
+              placeholder="e.g. FC-NOI"
+            />
+          </div>
+
+          <div class="form-group">
+            <label>Email</label>
+            <input
+              type="email"
+              name="email"
+              [(ngModel)]="form.email"
+              placeholder="branch@example.com"
+            />
+          </div>
+
+          <div class="form-group">
+            <label>Phone Number</label>
+            <input
+              type="text"
+              name="phoneNumber"
+              [(ngModel)]="form.phoneNumber"
+              placeholder="Phone number"
+            />
+          </div>
+
+          <div class="form-group full-width">
+            <label>Description</label>
+            <textarea
+              name="description"
+              [(ngModel)]="form.description"
+              rows="2"
+              placeholder="Branch description"
+            ></textarea>
+          </div>
+
+        </div>
+
+        <h4 class="form-section-title">Branch Location</h4>
+
+        <div class="form-grid">
+
+          <div class="form-group">
+            <label>Country</label>
+            <select
+              name="countryId"
+              [(ngModel)]="form.countryId"
+              (ngModelChange)="onCountryChange()">
+              <option [ngValue]="null">Select country</option>
+              @for (country of countries; track country.id) {
+                <option [value]="country.id">{{ country.name }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>State</label>
+            <select
+              name="stateId"
+              [(ngModel)]="form.stateId"
+              (ngModelChange)="onStateChange()"
+              [disabled]="!form.countryId">
+              <option [ngValue]="null">Select state</option>
+              @for (state of states; track state.id) {
+                <option [value]="state.id">{{ state.name }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>City</label>
+            <select
+              name="cityId"
+              [(ngModel)]="form.cityId"
+              (ngModelChange)="onCityChange()"
+              [disabled]="!form.stateId">
+              <option [ngValue]="null">Select city</option>
+              @for (city of cities; track city.id) {
+                <option [value]="city.id">{{ city.name }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Postal Code</label>
+            <select
+              name="postalCodeId"
+              [(ngModel)]="form.postalCodeId"
+              [disabled]="!form.cityId">
+              <option [ngValue]="null">Select postal code</option>
+              @for (postal of postalCodes; track postal.id) {
+                <option [value]="postal.id">{{ postal.name }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group full-width">
+            <label>Address</label>
+            <textarea
+              name="address"
+              [(ngModel)]="form.address"
+              rows="3"
+              placeholder="Enter complete branch address"
+            ></textarea>
+          </div>
+
+        </div>
+
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="btn btn-outline"
+            (click)="closeModal()">
+            Cancel
+          </button>
+
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="saving || branchForm.invalid">
+            {{ saving ? 'Saving...' : 'Create Branch' }}
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+}

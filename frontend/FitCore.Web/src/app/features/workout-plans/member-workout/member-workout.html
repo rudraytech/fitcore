@@ -1,0 +1,143 @@
+<div class="workout-page">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb">Fitness / My Workouts</div>
+      <h2>My Workout Program</h2>
+      <p>Follow your assigned schedule and record your workout progress.</p>
+    </div>
+  </div>
+
+  <p class="error" *ngIf="errorMessage">{{ errorMessage }}</p>
+  <p class="success" *ngIf="successMessage">{{ successMessage }}</p>
+
+  <section class="panel">
+    <label>
+      Select Workout Program
+      <select [(ngModel)]="selectedAssignmentId"
+        (ngModelChange)="selectAssignment($event)">
+        <option value="">Select Program</option>
+        <option *ngFor="let assignment of assignments"
+          [value]="assignment.id">
+          {{ assignment.workoutPlanName }}
+          ({{ assignment.startDate }} — {{ assignment.endDate }})
+        </option>
+      </select>
+    </label>
+
+    <div class="progress-summary" *ngIf="selectedAssignmentId">
+      <div>
+        <span>Completed Sessions</span>
+        <strong>{{ completedSessions }} / {{ sessions.length }}</strong>
+      </div>
+      <div>
+        <span>Program Completion</span>
+        <strong>{{ completionPercentage }}%</strong>
+      </div>
+    </div>
+  </section>
+
+  <div class="workout-layout" *ngIf="selectedAssignmentId">
+    <section class="panel session-list">
+      <h3>Workout Calendar</h3>
+
+      <button type="button"
+        *ngFor="let session of sessions"
+        [class.selected]="selectedSession?.id === session.id"
+        (click)="selectSession(session)">
+        <span>Day {{ session.dayNumber }}</span>
+        <strong>{{ session.scheduledDate }}</strong>
+        <small>{{ session.status }}</small>
+      </button>
+
+      <p *ngIf="sessions.length === 0" class="empty">
+        No scheduled sessions found.
+      </p>
+    </section>
+
+    <section class="panel session-details" *ngIf="selectedSession">
+      <div class="session-header">
+        <div>
+          <h3>Workout — {{ selectedSession.scheduledDate }}</h3>
+          <span class="status">{{ selectedSession.status }}</span>
+        </div>
+
+        <button type="button" class="btn-secondary"
+          *ngIf="selectedSession.status === 'Pending'"
+          (click)="start()">Start Workout</button>
+      </div>
+
+      <div class="exercise-card"
+        *ngFor="let exercise of selectedSession.exercises">
+        <h4>{{ exercise.exerciseName }}</h4>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Set</th>
+              <th>Target Reps</th>
+              <th>Actual Reps</th>
+              <th>Weight (kg)</th>
+              <th>Completed</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr *ngFor="let set of exercise.sets">
+              <td>{{ set.setNumber }}</td>
+              <td>{{ set.targetReps }}</td>
+              <td>
+                <input type="number" min="0"
+                  [(ngModel)]="set.actualReps">
+              </td>
+              <td>
+                <input type="number" min="0" step="0.5"
+                  [(ngModel)]="set.weightKg">
+              </td>
+              <td>
+                <input type="checkbox"
+                  [(ngModel)]="set.isCompleted">
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <label>
+          Exercise Notes
+          <input [(ngModel)]="exercise.notes"
+            placeholder="How did this exercise feel?">
+        </label>
+      </div>
+
+      <div class="session-footer">
+        <label>
+          Duration (minutes)
+          <input type="number" min="0" [(ngModel)]="durationMinutes">
+        </label>
+
+        <label>
+          Workout Notes
+          <textarea [(ngModel)]="notes"></textarea>
+        </label>
+
+        <div class="actions">
+          <button type="button" class="btn-secondary"
+            [disabled]="saving" (click)="saveProgress()">
+            {{ saving ? 'Saving...' : 'Save Progress' }}
+          </button>
+
+          <button type="button" class="btn-primary"
+            [disabled]="saving || selectedSession.status === 'Completed'"
+            (click)="finish(false)">
+            Complete Workout
+          </button>
+
+          <button type="button" class="btn-danger"
+            [disabled]="saving || selectedSession.status === 'Completed'"
+            (click)="finish(true)">
+            Skip Workout
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>

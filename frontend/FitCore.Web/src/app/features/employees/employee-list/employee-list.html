@@ -1,0 +1,254 @@
+
+<div class="employees-page">
+
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb">Dashboard / Employee Management</div>
+      <h2>Employee Management</h2>
+      <p>Manage employees, departments and branch assignments.</p>
+    </div>
+
+    <button class="btn btn-primary" (click)="openAddEmployee()">
+      ＋ Add Employee
+    </button>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <span>Total Employees</span>
+      <h2>{{ employees.length }}</h2>
+    </div>
+    <div class="stat-card">
+      <span>Active Employees</span>
+      <h2>{{ activeCount }}</h2>
+    </div>
+    <div class="stat-card">
+      <span>Inactive Employees</span>
+      <h2>{{ inactiveCount }}</h2>
+    </div>
+  </div>
+
+  <div class="content-card">
+    <div class="toolbar">
+      <input
+        type="text"
+        placeholder="Search employee, code, email or phone..."
+        [(ngModel)]="searchText" />
+
+      <select [(ngModel)]="selectedStatus">
+        <option value="all">All Status</option>
+        <option value="active">Active</option>
+        <option value="inactive">Inactive</option>
+      </select>
+    </div>
+
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>Employee</th>
+            <th>Employee Code</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Department</th>
+            <th>Designation</th>
+            <th>Joining Date</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @if (loading) {
+            <tr>
+              <td colspan="8" class="empty-state">Loading employees...</td>
+            </tr>
+          } @else if (filteredEmployees.length === 0) {
+            <tr>
+              <td colspan="8" class="empty-state">No employees found.</td>
+            </tr>
+          } @else {
+            @for (employee of filteredEmployees; track employee.id) {
+              <tr>
+                <td>
+                  <div class="employee-info">
+                    <div class="avatar">{{ getInitials(employee) }}</div>
+                    <strong>{{ employee.firstName }} {{ employee.lastName }}</strong>
+                  </div>
+                </td>
+                <td>{{ employee.employeeCode }}</td>
+                <td>{{ employee.email }}</td>
+                <td>{{ employee.phoneNumber || '-' }}</td>
+                <td>{{ employee.department }}</td>
+                <td>{{ employee.designation }}</td>
+                <td>{{ employee.dateOfJoining | date:'dd MMM yyyy' }}</td>
+                <td>
+                  <span
+                    class="status-badge"
+                    [class.active]="employee.isActive"
+                    [class.inactive]="!employee.isActive">
+                    {{ employee.isActive ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  @if (showModal) {
+    <div class="modal-backdrop" (click)="closeModal()">
+      <div class="modal-container" (click)="$event.stopPropagation()">
+
+        <div class="modal-header">
+          <div>
+            <h3>Add New Employee</h3>
+            <p>Enter employee details and assign a branch.</p>
+          </div>
+          <button type="button" class="close-btn" (click)="closeModal()">×</button>
+        </div>
+
+        <form (ngSubmit)="saveEmployee()">
+          <div class="form-grid">
+
+            @if (isSuperAdmin) {
+              <div class="form-group">
+                <label>Gym Group *</label>
+                <select
+                  name="gymId"
+                  [(ngModel)]="form.gymId"
+                  (ngModelChange)="onGymChange($event)"
+                  required>
+                  <option [ngValue]="null">Select Gym Group</option>
+                  @for (gym of gyms; track gym.id) {
+                    <option [ngValue]="gym.id">{{ gym.name }}</option>
+                  }
+                </select>
+              </div>
+            }
+
+            @if (isSuperAdmin || isAdmin) {
+              <div class="form-group">
+                <label>Branch *</label>
+                <select
+                  name="branchId"
+                  [(ngModel)]="form.branchId"
+                  [disabled]="!form.gymId || branches.length === 0"
+                  required>
+                  <option [ngValue]="null">Select Branch</option>
+                  @for (branch of branches; track branch.id) {
+                    <option [ngValue]="branch.id">{{ branch.name }}</option>
+                  }
+                </select>
+              </div>
+            }
+
+            @if (isBranchAdmin) {
+              <div class="form-group">
+                <label>Branch</label>
+                <input value="Assigned Branch" readonly />
+              </div>
+            }
+
+            <div class="form-group">
+              <label>Employee Code *</label>
+              <input
+                name="employeeCode"
+                [(ngModel)]="form.employeeCode"
+                placeholder="EMP001"
+                required />
+            </div>
+
+            <div class="form-group">
+              <label>First Name *</label>
+              <input
+                name="firstName"
+                [(ngModel)]="form.firstName"
+                required />
+            </div>
+
+            <div class="form-group">
+              <label>Last Name *</label>
+              <input
+                name="lastName"
+                [(ngModel)]="form.lastName"
+                required />
+            </div>
+
+            <div class="form-group">
+              <label>Email *</label>
+              <input
+                type="email"
+                name="email"
+                [(ngModel)]="form.email"
+                required />
+            </div>
+
+            <div class="form-group">
+              <label>Phone Number</label>
+              <input
+                name="phoneNumber"
+                [(ngModel)]="form.phoneNumber" />
+            </div>
+
+            <div class="form-group">
+              <label>Department *</label>
+              <select
+                name="department"
+                [(ngModel)]="form.department"
+                required>
+                <option value="">Select Department</option>
+                <option value="Management">Management</option>
+                <option value="Operations">Operations</option>
+                <option value="Fitness">Fitness</option>
+                <option value="Sales">Sales</option>
+                <option value="Reception">Reception</option>
+                <option value="Accounts">Accounts</option>
+                <option value="Human Resources">Human Resources</option>
+                <option value="Maintenance">Maintenance</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Designation *</label>
+              <input
+                name="designation"
+                [(ngModel)]="form.designation"
+                placeholder="e.g. Fitness Trainer"
+                required />
+            </div>
+
+            <div class="form-group">
+              <label>Date of Joining *</label>
+              <input
+                type="date"
+                name="dateOfJoining"
+                [(ngModel)]="form.dateOfJoining"
+                required />
+            </div>
+
+          </div>
+
+          <div class="modal-footer">
+            <button
+              type="button"
+              class="btn btn-secondary"
+              (click)="closeModal()">
+              Cancel
+            </button>
+
+            <button
+              type="submit"
+              class="btn btn-primary"
+              [disabled]="saving">
+              {{ saving ? 'Saving...' : 'Create Employee' }}
+            </button>
+          </div>
+        </form>
+
+      </div>
+    </div>
+  }
+
+</div>

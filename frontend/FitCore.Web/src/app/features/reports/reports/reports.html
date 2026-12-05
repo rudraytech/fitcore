@@ -1,0 +1,550 @@
+
+<div class="reports-page">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb">Dashboard / Reports</div>
+      <h2>Reports & Analytics</h2>
+      <p>Monitor your gym's financial performance, members and attendance.</p>
+    </div>
+
+    <button class="btn-refresh" (click)="loadReports()" [disabled]="loading">
+      <span>↻</span> Refresh
+    </button>
+  </div>
+
+  <!-- Filters -->
+  <div class="filter-card">
+    <div class="filter-heading">
+      <div>
+        <h3>Report Filters</h3>
+        <p>Select a date range to filter your reports.</p>
+      </div>
+      <span class="filter-icon">☷</span>
+    </div>
+
+    <div class="filter-controls">
+      <div class="filter-field">
+        <label for="fromDate">From Date</label>
+        <input
+          id="fromDate"
+          type="date"
+          [(ngModel)]="fromDate">
+      </div>
+
+      <div class="filter-field">
+        <label for="toDate">To Date</label>
+        <input
+          id="toDate"
+          type="date"
+          [(ngModel)]="toDate">
+      </div>
+
+      <div class="filter-actions">
+        <button class="btn-primary" (click)="loadReports()" [disabled]="loading">
+          Apply Filters
+        </button>
+
+        <button class="btn-outline" (click)="resetFilters()" [disabled]="loading">
+          Reset
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="report-tabs">
+    <button
+      [class.active]="activeTab === 'dashboard'"
+      (click)="setTab('dashboard')">
+      <span>▦</span> Overview
+    </button>
+
+    <button
+      [class.active]="activeTab === 'financial'"
+      (click)="setTab('financial')">
+      <span>₹</span> Financial
+    </button>
+
+    <button
+      [class.active]="activeTab === 'members'"
+      (click)="setTab('members')">
+      <span>♙</span> Members
+    </button>
+
+    <button
+      [class.active]="activeTab === 'attendance'"
+      (click)="setTab('attendance')">
+      <span>▣</span> Attendance
+    </button>
+  </div>
+
+  <!-- Loading -->
+  <div class="loading-state" *ngIf="loading">
+    <div class="spinner"></div>
+    <p>Loading reports...</p>
+  </div>
+
+  <!-- Error -->
+  <div class="error-message" *ngIf="errorMessage">
+    {{ errorMessage }}
+  </div>
+
+  <!-- Dashboard -->
+  <ng-container *ngIf="!loading && activeTab === 'dashboard' && dashboard">
+
+    <div class="section-heading">
+      <div>
+        <h3>Business Overview</h3>
+        <p>Key performance indicators for your gym.</p>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-top">
+          <span class="stat-label">Total Members</span>
+          <span class="stat-icon purple">♙</span>
+        </div>
+        <h2>{{ formatNumber(dashboard.totalMembers) }}</h2>
+        <span class="stat-note">
+          {{ formatNumber(dashboard.newMembersThisMonth) }} new this month
+        </span>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-top">
+          <span class="stat-label">Net Revenue</span>
+          <span class="stat-icon green">₹</span>
+        </div>
+        <h2>{{ formatCurrency(dashboard.netRevenue) }}</h2>
+        <span class="stat-note">After refunds</span>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-top">
+          <span class="stat-label">Total Expenses</span>
+          <span class="stat-icon orange">↗</span>
+        </div>
+        <h2>{{ formatCurrency(dashboard.totalExpenses) }}</h2>
+        <span class="stat-note">
+          {{ formatCurrency(dashboard.pendingExpenses) }} pending
+        </span>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-top">
+          <span class="stat-label">Net Profit</span>
+          <span class="stat-icon blue">₹</span>
+        </div>
+        <h2>{{ formatCurrency(dashboard.netProfit) }}</h2>
+        <span class="stat-note">Net revenue minus paid expenses</span>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-top">
+          <span class="stat-label">Today's Attendance</span>
+          <span class="stat-icon cyan">▣</span>
+        </div>
+        <h2>{{ formatNumber(dashboard.todayAttendance) }}</h2>
+        <span class="stat-note">Member visits today</span>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-top">
+          <span class="stat-label">Total Branches</span>
+          <span class="stat-icon pink">⌂</span>
+        </div>
+        <h2>{{ formatNumber(dashboard.totalBranches) }}</h2>
+        <span class="stat-note">Branches in selected scope</span>
+      </div>
+    </div>
+
+    <!-- Member status -->
+    <div class="content-grid">
+      <div class="report-card">
+        <div class="card-heading">
+          <div>
+            <h3>Member Status</h3>
+            <p>Active and inactive members</p>
+          </div>
+        </div>
+
+        <div class="member-status">
+          <div class="status-item">
+            <span class="status-dot active-dot"></span>
+            <span>Active Members</span>
+            <strong>{{ formatNumber(dashboard.activeMembers) }}</strong>
+          </div>
+
+          <div class="progress-track">
+            <div class="progress-fill active-fill"
+              [style.width.%]="dashboard.totalMembers
+                ? dashboard.activeMembers / dashboard.totalMembers * 100 : 0">
+            </div>
+          </div>
+
+          <div class="status-item">
+            <span class="status-dot inactive-dot"></span>
+            <span>Inactive Members</span>
+            <strong>{{ formatNumber(dashboard.inactiveMembers) }}</strong>
+          </div>
+
+          <div class="progress-track">
+            <div class="progress-fill inactive-fill"
+              [style.width.%]="dashboard.totalMembers
+                ? dashboard.inactiveMembers / dashboard.totalMembers * 100 : 0">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="report-card">
+        <div class="card-heading">
+          <div>
+            <h3>Financial Summary</h3>
+            <p>Revenue and expense breakdown</p>
+          </div>
+        </div>
+
+        <div class="summary-list">
+          <div>
+            <span>Total Revenue</span>
+            <strong class="positive">
+              {{ formatCurrency(dashboard.totalRevenue) }}
+            </strong>
+          </div>
+          <div>
+            <span>Total Refunds</span>
+            <strong class="negative">
+              {{ formatCurrency(dashboard.totalRefunds) }}
+            </strong>
+          </div>
+          <div>
+            <span>Paid Expenses</span>
+            <strong>{{ formatCurrency(dashboard.paidExpenses) }}</strong>
+          </div>
+          <div>
+            <span>Pending Expenses</span>
+            <strong>{{ formatCurrency(dashboard.pendingExpenses) }}</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="content-grid charts-grid">
+      <div class="report-card">
+        <div class="card-heading">
+          <div>
+            <h3>Monthly Revenue</h3>
+            <p>Last six months</p>
+          </div>
+        </div>
+
+        <div class="bar-chart" *ngIf="dashboard.monthlyRevenue.length">
+          <div class="bar-column"
+            *ngFor="let item of dashboard.monthlyRevenue; trackBy: trackByMonth">
+            <span class="bar-value">{{ formatCurrency(item.amount) }}</span>
+            <div class="bar-area">
+              <div class="bar revenue-bar"
+                [style.height.%]="barHeight(item.amount, maxRevenue)">
+              </div>
+            </div>
+            <span class="bar-label">{{ item.month }}</span>
+          </div>
+        </div>
+
+        <div class="empty-state" *ngIf="!dashboard.monthlyRevenue.length">
+          No revenue data available.
+        </div>
+      </div>
+
+      <div class="report-card">
+        <div class="card-heading">
+          <div>
+            <h3>Monthly Expenses</h3>
+            <p>Paid expenses by month</p>
+          </div>
+        </div>
+
+        <div class="bar-chart" *ngIf="dashboard.monthlyExpenses.length">
+          <div class="bar-column"
+            *ngFor="let item of dashboard.monthlyExpenses; trackBy: trackByMonth">
+            <span class="bar-value">{{ formatCurrency(item.amount) }}</span>
+            <div class="bar-area">
+              <div class="bar expense-bar"
+                [style.height.%]="barHeight(item.amount, maxExpenses)">
+              </div>
+            </div>
+            <span class="bar-label">{{ item.month }}</span>
+          </div>
+        </div>
+
+        <div class="empty-state" *ngIf="!dashboard.monthlyExpenses.length">
+          No expense data available.
+        </div>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- Financial Report -->
+  <ng-container *ngIf="!loading && activeTab === 'financial' && financial">
+
+    <div class="section-heading">
+      <div>
+        <h3>Financial Report</h3>
+        <p>Track collections, refunds and expenses.</p>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-top">
+          <span class="stat-label">Total Collection</span>
+          <span class="stat-icon green">₹</span>
+        </div>
+        <h2>{{ formatCurrency(financial.totalCollection) }}</h2>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-top">
+          <span class="stat-label">Total Refunds</span>
+          <span class="stat-icon orange">↩</span>
+        </div>
+        <h2>{{ formatCurrency(financial.totalRefunds) }}</h2>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-top">
+          <span class="stat-label">Net Collection</span>
+          <span class="stat-icon blue">₹</span>
+        </div>
+        <h2>{{ formatCurrency(financial.netCollection) }}</h2>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-top">
+          <span class="stat-label">Net Profit</span>
+          <span class="stat-icon purple">↗</span>
+        </div>
+        <h2>{{ formatCurrency(financial.netProfit) }}</h2>
+      </div>
+    </div>
+
+    <div class="content-grid">
+      <div class="report-card">
+        <div class="card-heading">
+          <div>
+            <h3>Payment Statistics</h3>
+            <p>Payment status breakdown</p>
+          </div>
+        </div>
+
+        <div class="summary-list">
+          <div>
+            <span>Total Payments</span>
+            <strong>{{ formatNumber(financial.totalPayments) }}</strong>
+          </div>
+          <div>
+            <span>Successful Payments</span>
+            <strong class="positive">
+              {{ formatNumber(financial.successfulPayments) }}
+            </strong>
+          </div>
+          <div>
+            <span>Refunded / Partially Refunded</span>
+            <strong class="negative">
+              {{ formatNumber(financial.refundedPayments) }}
+            </strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="report-card">
+        <div class="card-heading">
+          <div>
+            <h3>Expense Statistics</h3>
+            <p>Expense payment status</p>
+          </div>
+        </div>
+
+        <div class="summary-list">
+          <div>
+            <span>Total Expenses</span>
+            <strong>{{ formatCurrency(financial.totalExpenses) }}</strong>
+          </div>
+          <div>
+            <span>Paid Expenses</span>
+            <strong class="positive">
+              {{ formatCurrency(financial.paidExpenses) }}
+            </strong>
+          </div>
+          <div>
+            <span>Pending Expenses</span>
+            <strong class="negative">
+              {{ formatCurrency(financial.pendingExpenses) }}
+            </strong>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="report-card">
+      <div class="card-heading">
+        <div>
+          <h3>Monthly Collection</h3>
+          <p>Collection trend based on payment date</p>
+        </div>
+      </div>
+
+      <div class="bar-chart" *ngIf="financial.monthlyCollection.length">
+        <div class="bar-column"
+          *ngFor="let item of financial.monthlyCollection; trackBy: trackByMonth">
+          <span class="bar-value">{{ formatCurrency(item.amount) }}</span>
+          <div class="bar-area">
+            <div class="bar revenue-bar"
+              [style.height.%]="barHeight(item.amount, maxCollection)">
+            </div>
+          </div>
+          <span class="bar-label">{{ item.month }}</span>
+        </div>
+      </div>
+
+      <div class="empty-state" *ngIf="!financial.monthlyCollection.length">
+        No collection data available.
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- Member Report -->
+  <ng-container *ngIf="!loading && activeTab === 'members' && members">
+
+    <div class="section-heading">
+      <div>
+        <h3>Member Report</h3>
+        <p>Member registration and membership activity.</p>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-label">Total Members</span>
+        <h2>{{ formatNumber(members.totalMembers) }}</h2>
+      </div>
+
+      <div class="stat-card">
+        <span class="stat-label">Active Members</span>
+        <h2 class="positive">{{ formatNumber(members.activeMembers) }}</h2>
+      </div>
+
+      <div class="stat-card">
+        <span class="stat-label">Inactive Members</span>
+        <h2 class="negative">{{ formatNumber(members.inactiveMembers) }}</h2>
+      </div>
+
+      <div class="stat-card">
+        <span class="stat-label">New Registrations</span>
+        <h2>{{ formatNumber(members.newMembers) }}</h2>
+      </div>
+    </div>
+
+    <div class="report-card">
+      <div class="card-heading">
+        <div>
+          <h3>Member Registration Trend</h3>
+          <p>Registrations grouped by month</p>
+        </div>
+      </div>
+
+      <div class="bar-chart" *ngIf="members.monthlyRegistrations.length">
+        <div class="bar-column"
+          *ngFor="let item of members.monthlyRegistrations; trackBy: trackByMonth">
+          <span class="bar-value">{{ formatNumber(item.amount) }}</span>
+          <div class="bar-area">
+            <div class="bar member-bar"
+              [style.height.%]="barHeight(item.amount,
+                maxMemberRegistrations)">
+            </div>
+          </div>
+          <span class="bar-label">{{ item.month }}</span>
+        </div>
+      </div>
+
+      <div class="empty-state" *ngIf="!members.monthlyRegistrations.length">
+        No registration data available.
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- Attendance Report -->
+  <ng-container *ngIf="!loading && activeTab === 'attendance' && attendance">
+
+    <div class="section-heading">
+      <div>
+        <h3>Attendance Report</h3>
+        <p>Monitor member visits and gym attendance.</p>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-label">Total Visits</span>
+        <h2>{{ formatNumber(attendance.totalVisits) }}</h2>
+      </div>
+
+      <div class="stat-card">
+        <span class="stat-label">Unique Members</span>
+        <h2>{{ formatNumber(attendance.uniqueMembers) }}</h2>
+      </div>
+
+      <div class="stat-card">
+        <span class="stat-label">Today's Visits</span>
+        <h2>{{ formatNumber(attendance.todayVisits) }}</h2>
+      </div>
+
+      <div class="stat-card">
+        <span class="stat-label">Average Visits / Day</span>
+        <h2>{{ attendance.averageVisitsPerDay | number:'1.0-2' }}</h2>
+      </div>
+    </div>
+
+    <div class="report-card">
+      <div class="card-heading">
+        <div>
+          <h3>Monthly Attendance</h3>
+          <p>Member visits grouped by month</p>
+        </div>
+      </div>
+
+      <div class="bar-chart" *ngIf="attendance.monthlyAttendance.length">
+        <div class="bar-column"
+          *ngFor="let item of attendance.monthlyAttendance; trackBy: trackByMonth">
+          <span class="bar-value">{{ formatNumber(item.amount) }}</span>
+          <div class="bar-area">
+            <div class="bar attendance-bar"
+              [style.height.%]="barHeight(item.amount, maxAttendance)">
+            </div>
+          </div>
+          <span class="bar-label">{{ item.month }}</span>
+        </div>
+      </div>
+
+      <div class="empty-state" *ngIf="!attendance.monthlyAttendance.length">
+        No attendance data available.
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- Empty state when a report has not loaded -->
+  <div class="empty-state page-empty"
+    *ngIf="!loading &&
+      ((activeTab === 'dashboard' && !dashboard) ||
+       (activeTab === 'financial' && !financial) ||
+       (activeTab === 'members' && !members) ||
+       (activeTab === 'attendance' && !attendance))">
+    No report data to display. Check your API connection and try refreshing.
+  </div>
+
+</div>

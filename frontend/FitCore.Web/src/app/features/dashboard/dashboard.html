@@ -1,0 +1,287 @@
+
+<div class="dashboard-page">
+
+  <!-- Page Heading -->
+  <div class="dashboard-header">
+    <div>
+      <div class="breadcrumb">Dashboard / Overview</div>
+      <h2>Welcome back, {{ userName }}!</h2>
+      <p>Here's what's happening with your gym today.</p>
+    </div>
+
+    <div class="header-right">
+      <div class="date-card">
+        <span class="date-icon">▦</span>
+        {{ today | date:'EEEE, dd MMM yyyy' }}
+      </div>
+
+      <button class="refresh-btn"
+              title="Refresh dashboard"
+              (click)="loadDashboard()"
+              [disabled]="loading">
+        ↻
+      </button>
+    </div>
+  </div>
+
+  <div class="error-message" *ngIf="errorMessage">
+    {{ errorMessage }}
+    <button (click)="loadDashboard()">Retry</button>
+  </div>
+
+  <div class="loading-message" *ngIf="loading">
+    Loading dashboard...
+  </div>
+
+  <!-- Statistics -->
+  <div class="stats-grid">
+
+    <div class="stat-card members-card">
+      <div class="stat-top">
+        <div class="stat-icon">👥</div>
+        <span class="stat-label">TOTAL MEMBERS</span>
+      </div>
+
+      <h3>{{ dashboard.totalMembers | number }}</h3>
+      <div class="stat-bottom">
+        <span>Registered members</span>
+        <a routerLink="/members">View all →</a>
+      </div>
+    </div>
+
+    <div class="stat-card active-card">
+      <div class="stat-top">
+        <div class="stat-icon">✓</div>
+        <span class="stat-label">ACTIVE MEMBERS</span>
+      </div>
+
+      <h3>{{ dashboard.activeMembers | number }}</h3>
+      <div class="stat-bottom">
+        <span>{{ activePercentage }}% of total members</span>
+        <a routerLink="/members">View all →</a>
+      </div>
+    </div>
+
+    <div class="stat-card inactive-card">
+      <div class="stat-top">
+        <div class="stat-icon">◷</div>
+        <span class="stat-label">INACTIVE MEMBERS</span>
+      </div>
+
+      <h3>{{ dashboard.inactiveMembers | number }}</h3>
+      <div class="stat-bottom">
+        <span>Inactive member records</span>
+        <a routerLink="/members">View all →</a>
+      </div>
+    </div>
+
+    <div class="stat-card employee-card">
+      <div class="stat-top">
+        <div class="stat-icon">♙</div>
+        <span class="stat-label">ACTIVE EMPLOYEES</span>
+      </div>
+
+      <h3>{{ dashboard.totalEmployees | number }}</h3>
+      <div class="stat-bottom">
+        <span>Gym team members</span>
+        <a routerLink="/employees">View all →</a>
+      </div>
+    </div>
+
+    <div class="stat-card branch-card">
+      <div class="stat-top">
+        <div class="stat-icon">⌖</div>
+        <span class="stat-label">TOTAL BRANCHES</span>
+      </div>
+
+      <h3>{{ dashboard.totalBranches | number }}</h3>
+      <div class="stat-bottom">
+        <span>Registered gym locations</span>
+        <a routerLink="/branches">View all →</a>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Charts and Recent Members -->
+  <div class="dashboard-content-grid">
+
+    <!-- Member Growth -->
+    <div class="dashboard-card growth-card">
+      <div class="card-header">
+        <div>
+          <h3>Member Growth</h3>
+          <p>New member registrations over the last 6 months</p>
+        </div>
+        <span class="card-icon">▥</span>
+      </div>
+
+      <div class="chart-area" *ngIf="dashboard.memberGrowth.length">
+        <div class="chart-bars">
+          <div class="chart-column"
+               *ngFor="let item of dashboard.memberGrowth">
+
+            <div class="bar-value">{{ item.count }}</div>
+
+            <div class="bar-track">
+              <div class="bar"
+                   [style.height.%]="barHeight(item)">
+              </div>
+            </div>
+
+            <span class="bar-label">{{ item.month }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="chart-empty"
+           *ngIf="!dashboard.memberGrowth.length">
+        No member growth data available.
+      </div>
+    </div>
+
+    <!-- Member Status -->
+    <div class="dashboard-card status-card">
+      <div class="card-header">
+        <div>
+          <h3>Member Overview</h3>
+          <p>Current member status</p>
+        </div>
+        <span class="card-icon">◉</span>
+      </div>
+
+      <div class="status-visual">
+        <div class="status-circle"
+             [style.background]="
+               'conic-gradient(#f58220 0% ' + activePercentage +
+               '%, #e9edf3 ' + activePercentage + '% 100%)'
+             ">
+          <div class="status-circle-inner">
+            <strong>{{ activePercentage }}%</strong>
+            <small>Active</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="status-legend">
+        <div>
+          <span class="legend-dot active-dot"></span>
+          <span>Active Members</span>
+          <strong>{{ dashboard.activeMembers }}</strong>
+        </div>
+
+        <div>
+          <span class="legend-dot inactive-dot"></span>
+          <span>Inactive Members</span>
+          <strong>{{ dashboard.inactiveMembers }}</strong>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Recent Members -->
+  <div class="dashboard-card recent-card">
+    <div class="card-header">
+      <div>
+        <h3>Recent Members</h3>
+        <p>Latest member registrations</p>
+      </div>
+
+      <a routerLink="/members" class="view-all">
+        View All Members →
+      </a>
+    </div>
+
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>MEMBER</th>
+            <th>MEMBER CODE</th>
+            <th>PHONE</th>
+            <th>JOINING DATE</th>
+            <th>STATUS</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngIf="!dashboard.recentMembers.length && !loading">
+            <td colspan="5" class="empty-state">
+              No members registered yet.
+            </td>
+          </tr>
+
+          <tr *ngFor="let member of dashboard.recentMembers">
+            <td>
+              <div class="member-cell">
+                <div class="member-avatar">
+                  {{ member.fullName.charAt(0).toUpperCase() }}
+                </div>
+                <strong>{{ member.fullName }}</strong>
+              </div>
+            </td>
+
+            <td>{{ member.memberCode }}</td>
+            <td>{{ member.phone }}</td>
+            <td>{{ member.joiningDate | date:'dd MMM yyyy' }}</td>
+
+            <td>
+              <span class="status-badge"
+                    [class.active]="member.isActive"
+                    [class.inactive]="!member.isActive">
+                {{ member.isActive ? 'Active' : 'Inactive' }}
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Quick Actions -->
+  <div class="quick-actions">
+    <h3>Quick Actions</h3>
+
+    <div class="quick-action-grid">
+
+      <a routerLink="/members" class="quick-action">
+        <span class="quick-icon orange">＋</span>
+        <span>
+          <strong>Add Member</strong>
+          <small>Register a new member</small>
+        </span>
+        <span class="arrow">→</span>
+      </a>
+
+      <a routerLink="/employees" class="quick-action">
+        <span class="quick-icon blue">♙</span>
+        <span>
+          <strong>Employees</strong>
+          <small>Manage gym employees</small>
+        </span>
+        <span class="arrow">→</span>
+      </a>
+
+      <a routerLink="/branches" class="quick-action">
+        <span class="quick-icon green">⌖</span>
+        <span>
+          <strong>Branches</strong>
+          <small>Manage gym locations</small>
+        </span>
+        <span class="arrow">→</span>
+      </a>
+
+      <a routerLink="/users" class="quick-action">
+        <span class="quick-icon purple">♧</span>
+        <span>
+          <strong>User Management</strong>
+          <small>Manage system access</small>
+        </span>
+        <span class="arrow">→</span>
+      </a>
+
+    </div>
+  </div>
+
+</div>

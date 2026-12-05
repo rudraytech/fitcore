@@ -1,0 +1,98 @@
+<div class="workout-page">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb">Fitness / Workout Plans</div>
+      <h2>Workout Plans</h2>
+      <p>Create and manage reusable workout programs for members.</p>
+    </div>
+
+    <a routerLink="/workout-plans/create" class="btn-primary">
+      + Create Workout Plan
+    </a>
+  </div>
+
+  <div class="stats">
+    <div class="stat-card">
+      <span>Total Plans</span>
+      <strong>{{ plans.length }}</strong>
+    </div>
+    <div class="stat-card">
+      <span>Active Plans</span>
+      <strong>{{ activeCount }}</strong>
+    </div>
+    <div class="stat-card">
+      <span>Inactive Plans</span>
+      <strong>{{ inactiveCount }}</strong>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <input
+      type="text"
+      [(ngModel)]="searchText"
+      placeholder="Search plans by name, code or goal">
+
+    <select [(ngModel)]="statusFilter">
+      <option value="all">All Status</option>
+      <option value="active">Active</option>
+      <option value="inactive">Inactive</option>
+    </select>
+
+    <a routerLink="/exercises" class="btn-secondary">
+      Exercise Library
+    </a>
+  </div>
+
+  <div class="error" *ngIf="errorMessage">{{ errorMessage }}</div>
+  <div class="loading" *ngIf="loading">Loading workout plans...</div>
+
+  <div class="table-wrapper" *ngIf="!loading">
+    <table>
+      <thead>
+        <tr>
+          <th>Plan</th>
+          <th>Code</th>
+          <th>Goal</th>
+          <th>Level</th>
+          <th>Duration</th>
+          <th>Workout Days</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <tr *ngFor="let plan of filteredPlans">
+          <td>
+            <strong>{{ plan.name }}</strong>
+            <small>{{ plan.description || 'No description' }}</small>
+          </td>
+          <td>{{ plan.code }}</td>
+          <td>{{ plan.goal }}</td>
+          <td>{{ plan.level }}</td>
+          <td>{{ plan.durationInWeeks }} weeks</td>
+          <td>{{ plan.days.length }}</td>
+          <td>
+            <span class="status"
+              [class.active]="plan.isActive"
+              [class.inactive]="!plan.isActive">
+              {{ plan.isActive ? 'Active' : 'Inactive' }}
+            </span>
+          </td>
+          <td class="actions">
+            <a [routerLink]="['/workout-plans/edit', plan.id]">Edit</a>
+            <button type="button" (click)="toggleStatus(plan)">
+              {{ plan.isActive ? 'Deactivate' : 'Activate' }}
+            </button>
+          </td>
+        </tr>
+
+        <tr *ngIf="filteredPlans.length === 0">
+          <td colspan="8" class="empty">
+            No workout plans found.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

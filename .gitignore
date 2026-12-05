@@ -1,0 +1,27 @@
+# Visual Studio
+.vs/
+**/.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# .NET
+**/bin/
+**/obj/
+
+# Angular
+**/node_modules/
+**/dist/
+**/.angular/
+
+# Environment and secrets
+.env
+.env.*
+appsettings.Development.json
+appsettings.QC.json
+appsettings.UAT.json
+appsettings.Production.json
+
+# Logs
+*.log

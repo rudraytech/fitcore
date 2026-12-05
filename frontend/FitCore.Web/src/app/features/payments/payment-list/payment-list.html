@@ -1,0 +1,121 @@
+<div class="payments-page">
+
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb">Dashboard / Finance / Payments</div>
+      <h2>Payment Management</h2>
+      <p>Manage member payments, receipts and refunds.</p>
+    </div>
+
+    <a routerLink="/payments/create" class="btn-primary">
+      + Collect Payment
+    </a>
+  </div>
+
+  <div class="summary-grid" *ngIf="summary">
+    <div class="summary-card">
+      <span>Total Collected</span>
+      <h3>{{ summary.totalCollected | currency:'INR' }}</h3>
+    </div>
+
+    <div class="summary-card">
+      <span>Net Collection</span>
+      <h3>{{ summary.netCollection | currency:'INR' }}</h3>
+    </div>
+
+    <div class="summary-card">
+      <span>Pending Amount</span>
+      <h3>{{ summary.pendingAmount | currency:'INR' }}</h3>
+    </div>
+
+    <div class="summary-card">
+      <span>Total Refunded</span>
+      <h3>{{ summary.totalRefunded | currency:'INR' }}</h3>
+    </div>
+  </div>
+
+  <div class="filter-card">
+    <input
+      type="text"
+      placeholder="Search receipt, member name or number..."
+      [(ngModel)]="searchText">
+
+    <input type="date" [(ngModel)]="fromDate">
+    <input type="date" [(ngModel)]="toDate">
+
+    <select [(ngModel)]="selectedMethod">
+      <option value="">All payment methods</option>
+      <option value="1">Cash</option>
+      <option value="2">UPI</option>
+      <option value="3">Card</option>
+      <option value="4">Bank Transfer</option>
+      <option value="5">Cheque</option>
+      <option value="6">Online</option>
+    </select>
+
+    <select [(ngModel)]="selectedStatus">
+      <option value="">All statuses</option>
+      <option value="1">Pending</option>
+      <option value="2">Paid</option>
+      <option value="3">Failed</option>
+      <option value="4">Cancelled</option>
+      <option value="5">Partially Refunded</option>
+      <option value="6">Refunded</option>
+    </select>
+
+    <button class="btn-primary" (click)="loadData()">Filter</button>
+    <button class="btn-light" (click)="resetFilters()">Reset</button>
+  </div>
+
+  <div class="error-message" *ngIf="errorMessage">
+    {{ errorMessage }}
+  </div>
+
+  <div class="table-card">
+    <div class="loading" *ngIf="loading">Loading payments...</div>
+
+    <table *ngIf="!loading">
+      <thead>
+        <tr>
+          <th>Receipt No.</th>
+          <th>Member</th>
+          <th>Date</th>
+          <th>Method</th>
+          <th>Amount</th>
+          <th>Refunded</th>
+          <th>Status</th>
+          <th>Reference</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <tr *ngFor="let payment of filteredPayments">
+          <td>{{ payment.receiptNumber }}</td>
+
+          <td>
+            <strong>{{ payment.memberName }}</strong>
+            <small>{{ payment.memberNumber }}</small>
+          </td>
+
+          <td>{{ payment.paymentDateUtc | date:'dd MMM yyyy, h:mm a' }}</td>
+          <td>{{ getMethodName(payment.paymentMethod) }}</td>
+          <td>{{ payment.totalAmount | currency:'INR' }}</td>
+          <td>{{ payment.refundAmount | currency:'INR' }}</td>
+
+          <td>
+            <span class="status-badge" [ngClass]="getStatusClass(payment.status)">
+              {{ payment.statusName }}
+            </span>
+          </td>
+
+          <td>{{ payment.transactionReference || '-' }}</td>
+        </tr>
+
+        <tr *ngIf="filteredPayments.length === 0">
+          <td colspan="8" class="empty-state">No payments found.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>

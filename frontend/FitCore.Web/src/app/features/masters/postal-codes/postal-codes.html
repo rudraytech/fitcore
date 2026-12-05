@@ -1,0 +1,163 @@
+<div class="postal-codes-page">
+
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb">Masters / Postal Code</div>
+      <h2 class="page-title">Postal Code Master</h2>
+      <p class="page-description">Manage postal codes and their associated cities.</p>
+    </div>
+
+    <button class="btn btn-primary" (click)="openAddForm()">
+      + Add Postal Code
+    </button>
+  </div>
+
+  <div class="content-card">
+    <div class="card-toolbar">
+      <h3>Postal Code List</h3>
+
+      <input
+        type="text"
+        class="search-input"
+        placeholder="Search postal code or city..."
+        [(ngModel)]="searchText"
+      />
+    </div>
+
+    <div class="table-responsive">
+      <table class="postal-code-table">
+        <thead>
+          <tr>
+            <th>Postal Code</th>
+            <th>Code</th>
+            <th>City</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @if (isLoading) {
+            <tr>
+              <td colspan="5" class="empty-message">Loading postal codes...</td>
+            </tr>
+          } @else {
+            @for (postalCode of filteredPostalCodes; track postalCode.id) {
+              <tr>
+                <td>
+                  <div class="postal-code-name">
+                    <span class="postal-code-avatar">
+                      <span class="icon">#</span>
+                    </span>
+                    <strong>{{ postalCode.code ?? '-' }}</strong>
+                  </div>
+                </td>
+
+                <td>
+                  <span class="code-badge">{{ postalCode.code ?? '-' }}</span>
+                </td>
+
+                <td>{{ getCityName(postalCode.cityId) }}</td>
+
+                <td>
+                  <span
+                    class="status-badge"
+                    [class.status-active]="postalCode.isActive !== false"
+                    [class.status-inactive]="postalCode.isActive === false">
+                    {{ postalCode.isActive === false ? 'Inactive' : 'Active' }}
+                  </span>
+                </td>
+
+                <td>
+                  <button
+                    class="btn-delete"
+                    [disabled]="!postalCode.id"
+                    (click)="deletePostalCode(postalCode)">
+                    Delete
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="empty-message">
+                  No postal codes found.
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  @if (showForm) {
+    <div class="modal-backdrop" (click)="closeForm()">
+      <div class="modal-container" (click)="$event.stopPropagation()">
+
+        <div class="modal-header">
+          <div>
+            <h3>Add Postal Code</h3>
+            <p>Enter the postal code details below.</p>
+          </div>
+
+          <button class="modal-close" (click)="closeForm()">×</button>
+        </div>
+
+        <div class="modal-body">
+
+          <div class="form-group">
+            <label>City <span class="required">*</span></label>
+
+            <select class="form-control" [(ngModel)]="form.cityId">
+              <option value="">Select City</option>
+
+              @for (city of cities; track city.id) {
+                <option [value]="city.id">
+                  {{ city.name }}
+                </option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Postal Code <span class="required">*</span></label>
+
+            <input
+              type="text"
+              class="form-control"
+              placeholder="Enter postal code"
+              [(ngModel)]="form.name"
+            />
+          </div>
+
+          <div class="form-group">
+            <label>Code <span class="required">*</span></label>
+
+            <input
+              type="text"
+              class="form-control"
+              placeholder="Enter code"
+              [(ngModel)]="form.code"
+            />
+          </div>
+
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-secondary" (click)="closeForm()">
+            Cancel
+          </button>
+
+          <button
+            class="btn btn-primary"
+            [disabled]="isSaving"
+            (click)="savePostalCode()">
+            {{ isSaving ? 'Saving...' : 'Save Postal Code' }}
+          </button>
+        </div>
+
+      </div>
+    </div>
+  }
+
+</div>

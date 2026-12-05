@@ -1,0 +1,79 @@
+.workout-page {
+  padding: 24px;
+  color: #18243a;
+}
+
+.page-header {
+  margin-bottom: 20px;
+}
+
+.page-header p,
+.breadcrumb {
+  color: #7a8495;
+}
+
+.panel {
+  background: white;
+  border: 1px solid #e8ebf0;
+  border-radius: 12px;
+  padding: 24px;
+  max-width: 900px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: #596579;
+  font-size: 13px;
+}
+
+input,
+select,
+textarea {
+  min-height: 42px;
+  padding: 9px 11px;
+  border: 1px solid #dfe3ea;
+  border-radius: 7px;
+  font: inherit;
+  box-sizing: border-box;
+}
+
+textarea {
+  min-height: 85px;
+}
+
+.full {
+  grid-column: 1 / -1;
+}
+
+.btn-primary {
+  background: #ed762b;
+  color: white;
+  border: 0;
+  border-radius: 8px;
+  min-height: 42px;
+  padding: 0 18px;
+  cursor: pointer;
+}
+
+.error {
+  color: #bd3030;
+}
+
+.success {
+  color: #16844a;
+}
+
+@media (max-width: 700px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+}

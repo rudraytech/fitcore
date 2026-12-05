@@ -1,0 +1,265 @@
+
+<div class="plan-form-page">
+
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb">
+        Membership / Membership Plans /
+        {{ isEditMode ? 'Edit Plan' : 'Add Plan' }}
+      </div>
+
+      <h2>{{ isEditMode ? 'Edit Membership Plan' : 'Create Membership Plan' }}</h2>
+
+      <p>
+        {{ isEditMode
+          ? 'Update membership package details and pricing.'
+          : 'Create a new membership package for your gym.' }}
+      </p>
+    </div>
+
+    <button type="button" class="btn-back" (click)="cancel()">
+      ← Back to Plans
+    </button>
+  </div>
+
+  <div class="alert error" *ngIf="errorMessage">
+    {{ errorMessage }}
+  </div>
+
+  <div class="alert success" *ngIf="successMessage">
+    {{ successMessage }}
+  </div>
+
+  <div class="form-card" *ngIf="!loading">
+
+    <form #planForm="ngForm" (ngSubmit)="save()">
+
+      <div class="form-section">
+        <div class="section-heading">
+          <h3>Plan Information</h3>
+          <p>Basic information about the membership package.</p>
+        </div>
+
+        <div class="form-grid">
+
+          <div class="form-group">
+            <label>Gym Group <span>*</span></label>
+
+            <select
+              name="gymId"
+              [(ngModel)]="model.gymId"
+              (ngModelChange)="onGymChange()"
+              [disabled]="!isSuperAdmin"
+              required>
+
+              <option value="">Select Gym Group</option>
+
+              <option *ngFor="let gym of gymGroups" [value]="gym.id">
+                {{ gym.name }}
+              </option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Branch</label>
+
+            <select
+              name="branchId"
+              [(ngModel)]="model.branchId"
+              [disabled]="isBranchAdmin"
+              [required]="isBranchAdmin">
+
+              <option [ngValue]="null">All Branches</option>
+
+              <option *ngFor="let branch of branches" [ngValue]="branch.id">
+                {{ branch.name }}
+              </option>
+            </select>
+
+            <small>
+              Leave blank to make this plan available across the gym group.
+            </small>
+          </div>
+
+          <div class="form-group">
+            <label>Plan Name <span>*</span></label>
+
+            <input
+              type="text"
+              name="name"
+              [(ngModel)]="model.name"
+              placeholder="e.g. Monthly Membership"
+              maxlength="150"
+              required>
+          </div>
+
+          <div class="form-group">
+            <label>Plan Code <span>*</span></label>
+
+            <input
+              type="text"
+              name="code"
+              [(ngModel)]="model.code"
+              placeholder="e.g. MTH-001"
+              maxlength="50"
+              required>
+          </div>
+
+          <div class="form-group full-width">
+            <label>Description</label>
+
+            <textarea
+              name="description"
+              [(ngModel)]="model.description"
+              rows="3"
+              maxlength="500"
+              placeholder="Enter membership plan details...">
+            </textarea>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="form-section">
+        <div class="section-heading">
+          <h3>Plan Duration</h3>
+          <p>Choose a standard duration or enter a custom number of days.</p>
+        </div>
+
+        <div class="duration-options">
+          <button type="button"
+                  [class.selected]="model.durationInDays === 30"
+                  (click)="setDuration(30)">
+            1 Month
+          </button>
+
+          <button type="button"
+                  [class.selected]="model.durationInDays === 90"
+                  (click)="setDuration(90)">
+            3 Months
+          </button>
+
+          <button type="button"
+                  [class.selected]="model.durationInDays === 180"
+                  (click)="setDuration(180)">
+            6 Months
+          </button>
+
+          <button type="button"
+                  [class.selected]="model.durationInDays === 365"
+                  (click)="setDuration(365)">
+            1 Year
+          </button>
+        </div>
+
+        <div class="form-group duration-input">
+          <label>Duration in Days <span>*</span></label>
+
+          <input
+            type="number"
+            name="durationInDays"
+            [(ngModel)]="model.durationInDays"
+            min="1"
+            required>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <div class="section-heading">
+          <h3>Pricing & Tax</h3>
+          <p>Set the membership price and applicable charges.</p>
+        </div>
+
+        <div class="form-grid">
+
+          <div class="form-group">
+            <label>Plan Price (₹) <span>*</span></label>
+
+            <input
+              type="number"
+              name="price"
+              [(ngModel)]="model.price"
+              min="0"
+              step="0.01"
+              required>
+          </div>
+
+          <div class="form-group">
+            <label>Registration Fee (₹)</label>
+
+            <input
+              type="number"
+              name="registrationFee"
+              [(ngModel)]="model.registrationFee"
+              min="0"
+              step="0.01">
+          </div>
+
+          <div class="form-group">
+            <label>Tax Percentage (%)</label>
+
+            <input
+              type="number"
+              name="taxPercentage"
+              [(ngModel)]="model.taxPercentage"
+              min="0"
+              max="100"
+              step="0.01">
+          </div>
+
+        </div>
+
+        <div class="price-preview">
+          <div>
+            <span>Plan Price</span>
+            <strong>{{ model.price | currency:'INR':'symbol':'1.2-2' }}</strong>
+          </div>
+
+          <div>
+            <span>Registration Fee</span>
+            <strong>{{ model.registrationFee | currency:'INR':'symbol':'1.2-2' }}</strong>
+          </div>
+
+          <div>
+            <span>Estimated Tax</span>
+            <strong>
+              {{ (model.price + model.registrationFee) * model.taxPercentage / 100
+                  | currency:'INR':'symbol':'1.2-2' }}
+            </strong>
+          </div>
+
+          <div class="total">
+            <span>Estimated Total</span>
+            <strong>
+              {{ (model.price + model.registrationFee) *
+                  (1 + model.taxPercentage / 100)
+                  | currency:'INR':'symbol':'1.2-2' }}
+            </strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn-cancel" (click)="cancel()">
+          Cancel
+        </button>
+
+        <button
+          type="submit"
+          class="btn-save"
+          [disabled]="submitting || !planForm.valid">
+
+          {{ submitting
+            ? 'Saving...'
+            : (isEditMode ? 'Update Plan' : 'Create Plan') }}
+        </button>
+      </div>
+
+    </form>
+  </div>
+
+  <div class="loading" *ngIf="loading">
+    Loading membership plan...
+  </div>
+
+</div>

@@ -1,0 +1,161 @@
+<div class="dashboard-page">
+
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb">Dashboard / Attendance</div>
+      <h2>Attendance Dashboard</h2>
+      <p>Monitor member and employee attendance.</p>
+    </div>
+
+    <button class="btn-refresh" (click)="loadDashboard()"
+      [disabled]="loading">
+      ↻ Refresh
+    </button>
+  </div>
+
+  <div class="message error" *ngIf="errorMessage">
+    {{ errorMessage }}
+  </div>
+
+  <div class="loading" *ngIf="loading">
+    Loading attendance dashboard...
+  </div>
+
+  <ng-container *ngIf="!loading">
+
+    <div class="stats-grid">
+
+      <div class="stat-card">
+        <div class="stat-icon orange">👥</div>
+        <div class="stat-content">
+          <span>Member Check-ins</span>
+          <h3>{{ memberRecords.length }}</h3>
+          <small>Today's member sessions</small>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon green">✓</div>
+        <div class="stat-content">
+          <span>Members Inside</span>
+          <h3>{{ memberCheckedIn }}</h3>
+          <small>Not checked out yet</small>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon blue">💼</div>
+        <div class="stat-content">
+          <span>Employee Check-ins</span>
+          <h3>{{ employeeRecords.length }}</h3>
+          <small>Today's employee sessions</small>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon purple">⏱</div>
+        <div class="stat-content">
+          <span>Employees Inside</span>
+          <h3>{{ employeeCheckedIn }}</h3>
+          <small>Not checked out yet</small>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="summary-grid">
+
+      <div class="summary-card">
+        <h3>Member Summary</h3>
+
+        <div class="summary-row">
+          <span>Total check-ins</span>
+          <strong>{{ memberRecords.length }}</strong>
+        </div>
+
+        <div class="summary-row">
+          <span>Checked out</span>
+          <strong class="green-text">{{ memberCheckedOut }}</strong>
+        </div>
+
+        <div class="summary-row">
+          <span>Currently inside</span>
+          <strong class="orange-text">{{ memberCheckedIn }}</strong>
+        </div>
+      </div>
+
+      <div class="summary-card">
+        <h3>Employee Summary</h3>
+
+        <div class="summary-row">
+          <span>Total check-ins</span>
+          <strong>{{ employeeRecords.length }}</strong>
+        </div>
+
+        <div class="summary-row">
+          <span>Checked out</span>
+          <strong class="green-text">{{ employeeCheckedOut }}</strong>
+        </div>
+
+        <div class="summary-row">
+          <span>Currently inside</span>
+          <strong class="orange-text">{{ employeeCheckedIn }}</strong>
+        </div>
+      </div>
+
+    </div>
+
+    <section class="history-card">
+      <div class="section-heading">
+        <div>
+          <h3>Recent Attendance</h3>
+          <p>Latest member and employee check-in records.</p>
+        </div>
+        <span class="record-count">{{ totalSessions }} today's sessions</span>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Type</th>
+              <th>Code</th>
+              <th>Check In</th>
+              <th>Check Out</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr *ngFor="let item of recentRecords">
+              <td>{{ item.personName }}</td>
+              <td>{{ getPersonType(item) }}</td>
+              <td>{{ item.personCode || '-' }}</td>
+              <td>{{ item.checkInTime | date:'hh:mm a' }}</td>
+              <td>
+                {{ item.checkOutTime
+                  ? (item.checkOutTime | date:'hh:mm a')
+                  : '-' }}
+              </td>
+              <td>
+                <span class="status-badge"
+                  [class.present]="!item.checkOutTime">
+                  {{ item.checkOutTime ? 'Checked Out' : 'Inside' }}
+                </span>
+              </td>
+            </tr>
+
+            <tr *ngIf="recentRecords.length === 0">
+              <td colspan="6" class="empty-state">
+                No attendance records for today.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </ng-container>
+
+</div>

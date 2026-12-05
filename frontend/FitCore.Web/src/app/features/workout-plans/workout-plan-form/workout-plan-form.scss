@@ -1,0 +1,168 @@
+.form-page {
+  padding: 24px;
+  color: #18243a;
+}
+
+.page-header,
+.section-heading,
+.day-heading,
+.form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.page-header {
+  margin-bottom: 22px;
+
+  h2 {
+    margin: 8px 0;
+  }
+
+  p,
+  .breadcrumb {
+    color: #7a8495;
+  }
+}
+
+.panel {
+  background: white;
+  border: 1px solid #e8ebf0;
+  border-radius: 12px;
+  padding: 22px;
+  margin-bottom: 20px;
+
+  h3 {
+    margin-top: 0;
+  }
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: #596579;
+  font-size: 13px;
+  font-weight: 600;
+
+  input,
+  select,
+  textarea {
+    width: 100%;
+    min-height: 40px;
+    padding: 9px 11px;
+    border: 1px solid #dfe3ea;
+    border-radius: 7px;
+    background: white;
+    color: #18243a;
+    font: inherit;
+    box-sizing: border-box;
+  }
+
+  textarea {
+    min-height: 80px;
+    resize: vertical;
+  }
+}
+
+.full {
+  grid-column: 1 / -1;
+}
+
+.day-card {
+  border: 1px solid #e6eaf0;
+  border-radius: 10px;
+  padding: 18px;
+  margin-top: 16px;
+}
+
+.day-heading {
+  margin-bottom: 14px;
+
+  small {
+    display: block;
+    color: #8992a1;
+    margin-top: 4px;
+  }
+}
+
+.day-notes {
+  margin-bottom: 16px;
+}
+
+.exercise-row {
+  display: grid;
+  grid-template-columns: minmax(180px, 2fr) repeat(4, minmax(80px, 1fr)) auto;
+  align-items: end;
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 1px solid #edf0f4;
+}
+
+.btn-primary,
+.btn-secondary {
+  min-height: 40px;
+  padding: 0 15px;
+  border-radius: 8px;
+  border: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.btn-primary {
+  background: #ed762b;
+  color: white;
+}
+
+.btn-secondary {
+  background: white;
+  border: 1px solid #dfe3ea;
+  color: #26354d;
+}
+
+.danger-link {
+  color: #bd3a3a;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.form-actions {
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+
+.error {
+  color: #bd3030;
+  margin-bottom: 12px;
+}
+
+.empty {
+  color: #7a8495;
+  padding: 22px;
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  .form-grid,
+  .exercise-row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .page-header,
+  .section-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}

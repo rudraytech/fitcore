@@ -1,0 +1,32 @@
+
+<div class="admin-layout">
+
+  <app-sidebar
+    [isOpen]="sidebarOpen"
+    (navigate)="closeSidebar()">
+  </app-sidebar>
+
+  <div
+    class="sidebar-overlay"
+    [class.visible]="sidebarOpen"
+    (click)="closeSidebar()">
+  </div>
+
+  <div class="main-wrapper">
+
+    <app-header
+      (menuToggle)="toggleSidebar()">
+    </app-header>
+
+    <main class="page-content">
+      <router-outlet></router-outlet>
+    </main>
+
+    <footer class="admin-footer">
+      <span>© 2026 FitCore. All rights reserved.</span>
+      <span>Gym Management System</span>
+    </footer>
+
+  </div>
+
+</div>

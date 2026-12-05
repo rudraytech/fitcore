@@ -1,0 +1,138 @@
+<div class="payment-create-page">
+
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb">Dashboard / Finance / Payments / Collect</div>
+      <h2>Collect Payment</h2>
+      <p>Record a payment received from a gym member.</p>
+    </div>
+  </div>
+
+  <div class="form-card">
+
+    <div class="section-heading">
+      <h3>Payment Information</h3>
+      <p>Enter the member and payment details.</p>
+    </div>
+
+    <div class="error-message" *ngIf="errorMessage">
+      {{ errorMessage }}
+    </div>
+
+    <form #paymentForm="ngForm" (ngSubmit)="save()">
+
+      <div class="form-grid">
+
+        <div class="form-group full-width">
+          <label>Member <span>*</span></label>
+
+          <select
+            name="memberId"
+            [(ngModel)]="model.memberId"
+            required>
+
+            <option value="">Select Member</option>
+
+            <option *ngFor="let member of members" [value]="member.id">
+              {{ member.memberCode }} -
+              {{ member.fullName }}
+            </option>
+          </select>
+
+          <small *ngIf="loadingMembers">Loading members...</small>
+        </div>
+
+        <div class="form-group">
+          <label>Payment Method <span>*</span></label>
+
+          <select
+            name="paymentMethod"
+            [(ngModel)]="model.paymentMethod"
+            required>
+
+            <option [ngValue]="1">Cash</option>
+            <option [ngValue]="2">UPI</option>
+            <option [ngValue]="3">Card</option>
+            <option [ngValue]="4">Bank Transfer</option>
+            <option [ngValue]="5">Cheque</option>
+            <option [ngValue]="6">Online</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Payment Date <span>*</span></label>
+          <input
+            type="datetime-local"
+            name="paymentDateUtc"
+            [(ngModel)]="model.paymentDateUtc"
+            required>
+        </div>
+
+        <div class="form-group">
+          <label>Amount (₹) <span>*</span></label>
+          <input
+            type="number"
+            name="amount"
+            min="0.01"
+            step="0.01"
+            [(ngModel)]="model.amount"
+            required>
+        </div>
+
+        <div class="form-group">
+          <label>Tax Amount (₹)</label>
+          <input
+            type="number"
+            name="taxAmount"
+            min="0"
+            step="0.01"
+            [(ngModel)]="model.taxAmount">
+        </div>
+
+        <div class="form-group">
+          <label>Transaction Reference</label>
+          <input
+            type="text"
+            name="transactionReference"
+            maxlength="150"
+            placeholder="UPI reference / cheque number"
+            [(ngModel)]="model.transactionReference">
+        </div>
+
+        <div class="form-group full-width">
+          <label>Notes</label>
+          <textarea
+            name="notes"
+            rows="3"
+            maxlength="1000"
+            placeholder="Enter payment remarks..."
+            [(ngModel)]="model.notes">
+          </textarea>
+        </div>
+
+      </div>
+
+      <div class="payment-total">
+        <span>Total Payment</span>
+        <strong>{{ totalAmount | currency:'INR' }}</strong>
+      </div>
+
+      <div class="form-actions">
+        <button
+          type="button"
+          class="btn-light"
+          (click)="cancel()">
+          Cancel
+        </button>
+
+        <button
+          type="submit"
+          class="btn-primary"
+          [disabled]="saving || loadingMembers || paymentForm.invalid">
+          {{ saving ? 'Saving...' : 'Record Payment' }}
+        </button>
+      </div>
+
+    </form>
+  </div>
+</div>

@@ -1,0 +1,218 @@
+
+<div class="roles-page">
+
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb">Settings / Role & Permission</div>
+      <h2>Role & Permission Management</h2>
+      <p>Manage system roles and control access to FitCore modules.</p>
+    </div>
+
+    <button class="btn-primary" (click)="openCreateRole()">
+      ＋ Create Role
+    </button>
+  </div>
+
+  <div class="alert error" *ngIf="errorMessage">
+    {{ errorMessage }}
+  </div>
+
+  <div class="alert success" *ngIf="successMessage">
+    {{ successMessage }}
+  </div>
+
+  <div class="roles-layout">
+
+    <!-- Role List -->
+    <section class="panel roles-panel">
+      <div class="panel-header">
+        <div>
+          <h3>System Roles</h3>
+          <p>{{ roles.length }} roles configured</p>
+        </div>
+        <span class="panel-icon">♙</span>
+      </div>
+
+      <div class="role-list" *ngIf="!loading">
+        <button
+          type="button"
+          class="role-item"
+          *ngFor="let role of roles"
+          [class.selected]="selectedRole?.id === role.id"
+          (click)="selectRole(role)">
+
+          <span class="role-avatar">
+            {{ role.name.charAt(0).toUpperCase() }}
+          </span>
+
+          <span class="role-info">
+            <strong>{{ role.name }}</strong>
+            <small>{{ role.permissionCount }} permissions</small>
+          </span>
+
+          <span class="role-arrow">›</span>
+        </button>
+      </div>
+
+      <div class="empty-state" *ngIf="loading">
+        Loading roles...
+      </div>
+
+      <div class="empty-state" *ngIf="!loading && roles.length === 0">
+        No roles found.
+      </div>
+    </section>
+
+    <!-- Permission Assignment -->
+    <section class="panel permissions-panel">
+
+      <ng-container *ngIf="selectedRole; else selectRoleMessage">
+
+        <div class="panel-header permission-header">
+          <div>
+            <h3>{{ selectedRole.name }} Permissions</h3>
+            <p>Choose which actions this role can perform.</p>
+          </div>
+
+          <span class="role-tag">
+            {{ selectedRole.name }}
+          </span>
+        </div>
+
+        <div class="system-notice"
+             *ngIf="selectedRole.name === 'SuperAdmin'">
+          SuperAdmin has system-level access. Its permissions are managed
+          by the application and cannot be changed here.
+        </div>
+
+        <ng-container *ngIf="selectedRole.name !== 'SuperAdmin'">
+
+          <div class="permission-summary">
+            <span>
+              Selected permissions:
+              <strong>{{ selectedPermissionIds.size }}</strong>
+            </span>
+
+            <button
+              type="button"
+              class="text-button"
+              (click)="selectedPermissionIds.clear()">
+              Clear all
+            </button>
+          </div>
+
+          <div class="permission-modules">
+
+            <div class="module-card" *ngFor="let module of modules">
+
+              <div class="module-header">
+                <label class="module-title">
+                  <input
+                    type="checkbox"
+                    [checked]="isModuleSelected(module)"
+                    (change)="toggleModule(module, $any($event.target).checked)">
+                  <strong>{{ module }}</strong>
+                </label>
+
+                <span>
+                  {{ getPermissionsByModule(module).length }} actions
+                </span>
+              </div>
+
+              <div class="permission-list">
+                <label
+                  class="permission-item"
+                  *ngFor="let permission of getPermissionsByModule(module)">
+
+                  <input
+                    type="checkbox"
+                    [checked]="isSelected(permission.id)"
+                    (change)="togglePermission(
+                      permission.id,
+                      $any($event.target).checked
+                    )">
+
+                  <span class="permission-text">
+                    <strong>{{ permission.name }}</strong>
+                    <small>{{ permission.code }}</small>
+                  </span>
+                </label>
+              </div>
+
+            </div>
+
+          </div>
+
+          <div class="permission-footer">
+            <button
+              class="btn-primary"
+              (click)="savePermissions()"
+              [disabled]="saving">
+              {{ saving ? 'Saving...' : 'Save Permissions' }}
+            </button>
+          </div>
+
+        </ng-container>
+
+      </ng-container>
+
+      <ng-template #selectRoleMessage>
+        <div class="select-role-empty">
+          <div class="empty-icon">♙</div>
+          <h3>Select a Role</h3>
+          <p>Select a role from the left to configure its permissions.</p>
+        </div>
+      </ng-template>
+
+    </section>
+  </div>
+
+</div>
+
+<!-- Create Role Modal -->
+<div class="modal-backdrop" *ngIf="showCreateModal">
+  <div class="create-modal">
+
+    <div class="modal-header">
+      <div>
+        <h3>Create New Role</h3>
+        <p>Add a custom role to FitCore.</p>
+      </div>
+
+      <button class="close-btn"
+              type="button"
+              (click)="showCreateModal = false">
+        ×
+      </button>
+    </div>
+
+    <form (ngSubmit)="createRole()">
+
+      <div class="form-group">
+        <label>Role Name <span>*</span></label>
+        <input
+          name="roleName"
+          [(ngModel)]="roleName"
+          placeholder="e.g. SalesExecutive"
+          required>
+      </div>
+
+      <div class="modal-footer">
+        <button
+          type="button"
+          class="btn-cancel"
+          (click)="showCreateModal = false">
+          Cancel
+        </button>
+
+        <button
+          type="submit"
+          class="btn-primary"
+          [disabled]="saving">
+          {{ saving ? 'Creating...' : 'Create Role' }}
+        </button>
+      </div>
+
+    </form>
+  </div>
+</div>

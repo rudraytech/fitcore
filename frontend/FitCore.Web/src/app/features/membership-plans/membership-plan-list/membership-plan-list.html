@@ -1,0 +1,148 @@
+
+<div class="plans-page">
+
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb">Membership / Membership Plans</div>
+      <h2>Membership Plans</h2>
+      <p>Manage gym membership packages, duration and pricing.</p>
+    </div>
+
+    <button class="btn-primary" (click)="addPlan()">
+      <span>＋</span> Add Membership Plan
+    </button>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon orange">▣</div>
+      <div>
+        <span>Total Plans</span>
+        <h3>{{ totalPlans }}</h3>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon green">✓</div>
+      <div>
+        <span>Active Plans</span>
+        <h3>{{ activePlans }}</h3>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon red">⊘</div>
+      <div>
+        <span>Inactive Plans</span>
+        <h3>{{ inactivePlans }}</h3>
+      </div>
+    </div>
+  </div>
+
+  <div class="alert success" *ngIf="successMessage">
+    {{ successMessage }}
+  </div>
+
+  <div class="alert error" *ngIf="errorMessage">
+    {{ errorMessage }}
+  </div>
+
+  <div class="table-card">
+
+    <div class="table-toolbar">
+      <div>
+        <h3>All Membership Plans</h3>
+        <p>View and manage your membership packages.</p>
+      </div>
+
+      <div class="filters">
+        <input
+          type="text"
+          placeholder="Search plan name or code..."
+          [(ngModel)]="searchText">
+
+        <select [(ngModel)]="statusFilter">
+          <option value="all">All Status</option>
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+        </select>
+
+        <button class="btn-refresh" (click)="loadPlans()">↻</button>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>Plan</th>
+            <th>Code</th>
+            <th>Duration</th>
+            <th>Price</th>
+            <th>Registration Fee</th>
+            <th>Tax</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngIf="loading">
+            <td colspan="8" class="empty-state">Loading membership plans...</td>
+          </tr>
+
+          <tr *ngFor="let plan of filteredPlans">
+            <td>
+              <div class="plan-name">{{ plan.name }}</div>
+              <small>{{ plan.description || 'No description' }}</small>
+            </td>
+
+            <td><span class="code">{{ plan.code }}</span></td>
+
+            <td>{{ formatDuration(plan.durationInDays) }}</td>
+
+            <td class="price">
+              {{ plan.price | currency:'INR':'symbol':'1.0-2' }}
+            </td>
+
+            <td>
+              {{ plan.registrationFee | currency:'INR':'symbol':'1.0-2' }}
+            </td>
+
+            <td>{{ plan.taxPercentage }}%</td>
+
+            <td>
+              <span class="status"
+                    [class.active]="plan.isActive"
+                    [class.inactive]="!plan.isActive">
+                {{ plan.isActive ? 'Active' : 'Inactive' }}
+              </span>
+            </td>
+
+            <td>
+              <div class="action-buttons">
+                <button class="btn-edit" (click)="editPlan(plan)">
+                  Edit
+                </button>
+
+                <button
+                  [class.btn-deactivate]="plan.isActive"
+                  [class.btn-activate]="!plan.isActive"
+                  (click)="toggleStatus(plan)">
+                  {{ plan.isActive ? 'Deactivate' : 'Activate' }}
+                </button>
+              </div>
+            </td>
+          </tr>
+
+          <tr *ngIf="!loading && filteredPlans.length === 0">
+            <td colspan="8" class="empty-state">
+              No membership plans found.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+</div>

@@ -1,0 +1,49 @@
+
+<header class="top-header">
+
+  <div class="header-left">
+    <button class="menu-button"
+            aria-label="Toggle sidebar"
+            (click)="menuToggle.emit()">
+      ☰
+    </button>
+
+    <div class="breadcrumb">
+      <span>FitCore</span>
+      <span class="separator">/</span>
+      <strong>Admin Panel</strong>
+    </div>
+  </div>
+
+  <div class="header-right">
+
+    <div class="search-box">
+      <span>⌕</span>
+      <input type="text" placeholder="Search here..." />
+    </div>
+
+    <button class="header-icon"
+            aria-label="Notifications"
+            title="Notifications">
+      ♧
+      <span class="notification-dot"></span>
+    </button>
+
+    <div class="profile">
+      <div class="profile-avatar">{{userInitials}}</div>
+
+      <div class="profile-info">
+        <strong>{{userName}}</strong>
+        <span>{{ userEmail }}</span>
+      </div>
+
+      <button class="logout-button"
+              title="Logout"
+              (click)="logout()">
+        ↪
+      </button>
+    </div>
+
+  </div>
+
+</header>

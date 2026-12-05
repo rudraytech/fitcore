@@ -1,0 +1,308 @@
+<div class="gym-groups-page">
+
+  <!-- Header -->
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb">
+        <span>Dashboard</span>
+        <span>/</span>
+        <span>Gym Management</span>
+        <span>/</span>
+        <strong>Gym Groups</strong>
+      </div>
+
+      <h1>Gym Groups</h1>
+      <p>Manage your gym organizations and their information.</p>
+    </div>
+
+    <button class="btn btn-primary" (click)="openAddForm()">
+      <span>＋</span> Add Gym Group
+    </button>
+  </div>
+
+  <!-- Success -->
+  @if (successMessage) {
+    <div class="alert alert-success">
+      {{ successMessage }}
+    </div>
+  }
+
+  <!-- Error -->
+  @if (errorMessage && !showModal) {
+    <div class="alert alert-error">
+      {{ errorMessage }}
+    </div>
+  }
+
+  <!-- Stats -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon orange">🏢</div>
+      <div>
+        <span>Total Gym Groups</span>
+        <h2>{{ gymGroups.length }}</h2>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon green">✓</div>
+      <div>
+        <span>Active Gym Groups</span>
+        <h2>
+          <!-- {{ gymGroups.filter(g => g.isActive === true).length }} -->
+        </h2>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon red">⏸</div>
+      <div>
+        <span>Inactive Gym Groups</span>
+        <h2>
+          <!-- {{ gymGroups.filter(g => g.isActive === false).length }} -->
+        </h2>
+      </div>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="content-card">
+
+    <div class="card-toolbar">
+      <div>
+        <h3>All Gym Groups</h3>
+        <p>View and manage registered gym groups.</p>
+      </div>
+
+      <div class="toolbar-actions">
+        <div class="search-box">
+          <span>⌕</span>
+          <input
+            type="text"
+            [(ngModel)]="searchText"
+            placeholder="Search gym groups..."
+          />
+        </div>
+
+        <button class="btn btn-outline" (click)="loadGymGroups()">
+          ↻ Refresh
+        </button>
+      </div>
+    </div>
+
+    @if (loading) {
+      <div class="loading-state">
+        Loading Gym Groups...
+      </div>
+    } @else {
+
+      <div class="table-responsive">
+        <table class="gym-group-table">
+          <thead>
+            <tr>
+              <th>GYM GROUP</th>
+              <th>CODE</th>
+              <th>EMAIL</th>
+              <th>PHONE</th>
+              <th>LOCATION</th>
+              <th>STATUS</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (group of filteredGymGroups; track group.id) {
+              <tr>
+                <td>
+                  <div class="group-info">
+                    <div class="group-avatar">
+                      {{ getInitial(group.name) }}
+                    </div>
+
+                    <div>
+                      <strong>{{ group.name }}</strong>
+                      <small>{{ group.website || 'No website' }}</small>
+                    </div>
+                  </div>
+                </td>
+
+                <td>
+                  <span class="code-badge">
+                    {{ group.code || '-' }}
+                  </span>
+                </td>
+
+                <td>{{ group.email || '-' }}</td>
+
+                <td>{{ group.phoneNumber || '-' }}</td>
+
+                <td>
+                  {{ group.address || '-' }}
+                </td>
+
+                <td>
+                  @if (group.isActive) {
+                    <span class="status-badge active">
+                      Active
+                    </span>
+                  } @else {
+                    <span class="status-badge inactive">
+                      Inactive
+                    </span>
+                  }
+                </td>
+              </tr>
+            }
+
+            @if (filteredGymGroups.length === 0) {
+              <tr>
+                <td colspan="6" class="empty-state">
+                  No Gym Groups found.
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <div class="table-footer">
+      Showing {{ filteredGymGroups.length }} of {{ gymGroups.length }} Gym Groups
+    </div>
+
+  </div>
+</div>
+
+<!-- Add Gym Group Modal -->
+@if (showModal) {
+  <div class="modal-backdrop" (click)="closeModal()">
+
+    <div class="modal-container" (click)="$event.stopPropagation()">
+
+      <div class="modal-header">
+        <div>
+          <h2>Add Gym Group</h2>
+          <p>Enter the organization details below.</p>
+        </div>
+
+        <button class="close-btn" (click)="closeModal()">×</button>
+      </div>
+
+      @if (errorMessage) {
+        <div class="alert alert-error">
+          {{ errorMessage }}
+        </div>
+      }
+
+      <form #gymGroupForm="ngForm" (ngSubmit)="saveGymGroup()">
+
+        <div class="form-grid">
+
+          <div class="form-group">
+            <label>Gym Group Name <span>*</span></label>
+            <input
+              type="text"
+              name="name"
+              [(ngModel)]="form.name"
+              required
+              maxlength="150"
+              placeholder="Enter gym group name"
+            />
+          </div>
+
+          <div class="form-group">
+            <label>Code <span>*</span></label>
+            <input
+              type="text"
+              name="code"
+              [(ngModel)]="form.code"
+              required
+              maxlength="50"
+              placeholder="Example: FITCORE"
+            />
+          </div>
+
+          <div class="form-group full-width">
+            <label>Description</label>
+            <textarea
+              name="description"
+              [(ngModel)]="form.description"
+              rows="3"
+              placeholder="Enter description"
+            ></textarea>
+          </div>
+
+          <div class="form-group">
+            <label>Email</label>
+            <input
+              type="email"
+              name="email"
+              [(ngModel)]="form.email"
+              placeholder="info@example.com"
+            />
+          </div>
+
+          <div class="form-group">
+            <label>Phone Number</label>
+            <input
+              type="text"
+              name="phoneNumber"
+              [(ngModel)]="form.phoneNumber"
+              placeholder="Enter phone number"
+            />
+          </div>
+
+          <div class="form-group full-width">
+            <label>Website</label>
+            <input
+              type="url"
+              name="website"
+              [(ngModel)]="form.website"
+              placeholder="https://example.com"
+            />
+          </div>
+
+          <div class="form-group full-width">
+            <label>Address</label>
+            <textarea
+              name="address"
+              [(ngModel)]="form.address"
+              rows="2"
+              placeholder="Enter address"
+            ></textarea>
+          </div>
+
+          <div class="form-group">
+            <label>Postal Code</label>
+            <input
+              type="text"
+              name="postalCode"
+              [(ngModel)]="form.postalCode"
+              placeholder="Enter postal code"
+            />
+          </div>
+
+        </div>
+
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="btn btn-outline"
+            (click)="closeModal()"
+          >
+            Cancel
+          </button>
+
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="saving || gymGroupForm.invalid"
+          >
+            {{ saving ? 'Saving...' : 'Create Gym Group' }}
+          </button>
+        </div>
+
+      </form>
+
+    </div>
+  </div>
+}

@@ -1,0 +1,290 @@
+
+<div class="users-page">
+
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb">Dashboard / User Management</div>
+      <h2>User Management</h2>
+      <p>Manage FitCore users, roles and access.</p>
+    </div>
+
+    <button type="button" class="btn btn-primary" (click)="openAddUser()">
+      <span>＋</span> Add User
+    </button>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <span>Total Users</span>
+      <h2>{{ users.length }}</h2>
+    </div>
+
+    <div class="stat-card">
+      <span>Active Users</span>
+      <h2>{{ activeCount }}</h2>
+    </div>
+
+    <div class="stat-card">
+      <span>Inactive Users</span>
+      <h2>{{ inactiveCount }}</h2>
+    </div>
+  </div>
+
+  <div class="content-card">
+
+    <div class="toolbar">
+      <input
+        type="text"
+        placeholder="Search by name, email or phone..."
+        [(ngModel)]="searchText"
+      />
+
+      <select [(ngModel)]="selectedRole">
+        <option value="all">All Roles</option>
+        @for (role of roles; track role) {
+          <option [value]="role">{{ role }}</option>
+        }
+      </select>
+
+      <select [(ngModel)]="selectedStatus">
+        <option value="all">All Status</option>
+        <option value="active">Active</option>
+        <option value="inactive">Inactive</option>
+      </select>
+    </div>
+
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>User</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @if (loading) {
+            <tr>
+              <td colspan="6" class="empty-state">Loading users...</td>
+            </tr>
+          } @else if (filteredUsers.length === 0) {
+            <tr>
+              <td colspan="6" class="empty-state">No users found.</td>
+            </tr>
+          } @else {
+            @for (user of filteredUsers; track user.id) {
+              <tr>
+                <td>
+                  <div class="user-info">
+                    <div class="avatar">{{ getInitials(user) }}</div>
+                    <strong>{{ user.firstName }} {{ user.lastName }}</strong>
+                  </div>
+                </td>
+
+                <td>{{ user.email }}</td>
+                <td>{{ user.phoneNumber || '-' }}</td>
+
+                <td>
+                  <span class="role-badge">{{ user.role || 'User' }}</span>
+                </td>
+
+                <td>
+                  <span
+                    class="status-badge"
+                    [class.active]="user.isActive"
+                    [class.inactive]="!user.isActive">
+                    {{ user.isActive ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+
+                <td>
+                  <div class="actions">
+                    <button
+                      type="button"
+                      class="btn-icon"
+                      title="Edit"
+                      (click)="openEditUser(user)">
+                      ✎
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn-icon"
+                      [title]="user.isActive ? 'Deactivate' : 'Activate'"
+                      (click)="toggleStatus(user)">
+                      {{ user.isActive ? '⏸' : '▶' }}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+
+  @if (showModal) {
+    <div class="modal-backdrop" (click)="closeModal()">
+
+      <div class="modal-container" (click)="$event.stopPropagation()">
+
+        <div class="modal-header">
+          <div>
+            <h3>{{ editingId ? 'Edit User' : 'Add New User' }}</h3>
+            <p>Enter user details and assign access.</p>
+          </div>
+
+          <button type="button" class="close-btn" (click)="closeModal()">×</button>
+        </div>
+
+        <form (ngSubmit)="saveUser()">
+
+          <div class="form-grid">
+
+            <div class="form-group">
+              <label>First Name *</label>
+              <input
+                name="firstName"
+                [(ngModel)]="form.firstName"
+                required />
+            </div>
+
+            <div class="form-group">
+              <label>Last Name *</label>
+              <input
+                name="lastName"
+                [(ngModel)]="form.lastName"
+                required />
+            </div>
+
+            <div class="form-group">
+              <label>Email *</label>
+              <input
+                type="email"
+                name="email"
+                [(ngModel)]="form.email"
+                required />
+            </div>
+
+            <div class="form-group">
+              <label>Phone Number</label>
+              <input
+                name="phoneNumber"
+                [(ngModel)]="form.phoneNumber" />
+            </div>
+
+            <div class="form-group">
+              <label>Role *</label>
+              <select
+                name="role"
+                [(ngModel)]="form.role"
+                required>
+                @for (role of roles; track role) {
+                  <option [value]="role">{{ role }}</option>
+                }
+              </select>
+            </div>
+
+            @if (!editingId) {
+              <div class="form-group">
+                <label>Password *</label>
+                <input
+                  type="password"
+                  name="password"
+                  [(ngModel)]="form.password"
+                  required />
+              </div>
+            }
+
+            <!-- SUPERADMIN: Select Gym Group -->
+            @if (isSuperAdmin) {
+              <div class="form-group">
+                <label>Gym Group *</label>
+
+                <select
+                  name="gymId"
+                  [(ngModel)]="form.gymId"
+                  (ngModelChange)="onGymChange($event)"
+                  required>
+
+                  <option [ngValue]="null">Select Gym Group</option>
+
+                  @for (gym of gyms; track gym.id) {
+                    <option [ngValue]="gym.id">
+                      {{ gym.name }}
+                    </option>
+                  }
+                </select>
+              </div>
+            }
+
+            <!-- SUPERADMIN / ADMIN: Select Branch -->
+            @if (isSuperAdmin || isAdmin) {
+              <div class="form-group">
+                <label>Branch *</label>
+
+                <select
+                  name="branchId"
+                  [(ngModel)]="form.branchId"
+                  [disabled]="!form.gymId || branches.length === 0"
+                  required>
+
+                  <option [ngValue]="null">
+                    {{ !form.gymId
+                      ? 'Select Gym Group First'
+                      : branches.length === 0
+                        ? 'No Branches Available'
+                        : 'Select Branch' }}
+                  </option>
+
+                  @for (branch of branches; track branch.id) {
+                    <option [ngValue]="branch.id">
+                      {{ branch.name }}
+                    </option>
+                  }
+                </select>
+              </div>
+            }
+
+            <!-- BRANCHADMIN: Assigned branch is fixed -->
+            @if (isBranchAdmin) {
+              <div class="form-group">
+                <label>Branch</label>
+                <input
+                  type="text"
+                  value="Assigned Branch"
+                  readonly />
+              </div>
+            }
+
+          </div>
+
+          <div class="modal-footer">
+            <button
+              type="button"
+              class="btn btn-secondary"
+              (click)="closeModal()">
+              Cancel
+            </button>
+
+            <button
+              type="submit"
+              class="btn btn-primary"
+              [disabled]="saving">
+              {{ saving ? 'Saving...' : (editingId ? 'Update User' : 'Create User') }}
+            </button>
+          </div>
+
+        </form>
+
+      </div>
+    </div>
+  }
+
+</div>

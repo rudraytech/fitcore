@@ -1,0 +1,165 @@
+<div class="attendance-page">
+
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb">Dashboard / Attendance / Employees</div>
+      <h2>Employee Attendance</h2>
+      <p>Manage employee check-in, check-out and working attendance.</p>
+    </div>
+  </div>
+
+  <div class="message success" *ngIf="successMessage">
+    {{ successMessage }}
+  </div>
+
+  <div class="message error" *ngIf="errorMessage">
+    {{ errorMessage }}
+  </div>
+
+  <section class="checkin-card">
+    <div class="section-heading">
+      <div>
+        <h3>Employee Check-In</h3>
+        <p>Record employee attendance.</p>
+      </div>
+      <span class="section-icon">↗</span>
+    </div>
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Employee ID *</label>
+        <input
+          type="text"
+          [(ngModel)]="employeeId"
+          placeholder="Enter employee ID">
+      </div>
+
+      <div class="form-group">
+        <label>Branch ID *</label>
+        <input
+          type="text"
+          [(ngModel)]="branchId"
+          placeholder="Enter branch ID">
+      </div>
+
+      <div class="form-group">
+        <label>Notes</label>
+        <input
+          type="text"
+          [(ngModel)]="notes"
+          placeholder="Optional notes">
+      </div>
+
+      <div class="form-group action-group">
+        <label>&nbsp;</label>
+        <button
+          class="btn-primary"
+          type="button"
+          [disabled]="submitting"
+          (click)="checkIn()">
+          {{ submitting ? 'Processing...' : '＋ Check In' }}
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="history-card">
+    <div class="section-heading">
+      <div>
+        <h3>Employee Attendance History</h3>
+        <p>View and manage employee attendance records.</p>
+      </div>
+      <span class="record-count">{{ records.length }} records</span>
+    </div>
+
+    <div class="filter-grid">
+      <div class="form-group">
+        <label>Employee ID</label>
+        <input
+          type="text"
+          [(ngModel)]="filterEmployeeId"
+          placeholder="Search by employee ID">
+      </div>
+
+      <div class="form-group">
+        <label>From Date</label>
+        <input type="date" [(ngModel)]="fromDate">
+      </div>
+
+      <div class="form-group">
+        <label>To Date</label>
+        <input type="date" [(ngModel)]="toDate">
+      </div>
+
+      <div class="filter-actions">
+        <button class="btn-primary" (click)="loadAttendance()">
+          Search
+        </button>
+        <button class="btn-outline" (click)="resetFilters()">
+          Reset
+        </button>
+      </div>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Employee</th>
+            <th>Employee Code</th>
+            <th>Date</th>
+            <th>Check In</th>
+            <th>Check Out</th>
+            <th>Status</th>
+            <th>Notes</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngIf="loading">
+            <td colspan="8" class="empty-state">Loading attendance...</td>
+          </tr>
+
+          <tr *ngFor="let item of records">
+            <td>{{ item.personName }}</td>
+            <td>{{ item.personCode || '-' }}</td>
+            <td>{{ item.attendanceDate | date:'dd MMM yyyy' }}</td>
+            <td>{{ item.checkInTime | date:'hh:mm a' }}</td>
+            <td>
+              {{ item.checkOutTime
+                ? (item.checkOutTime | date:'hh:mm a')
+                : '-' }}
+            </td>
+            <td>
+              <span class="status-badge"
+                [class.present]="item.status === 'Present'">
+                {{ item.status }}
+              </span>
+            </td>
+            <td>{{ item.notes || '-' }}</td>
+            <td>
+              <button
+                *ngIf="!item.checkOutTime"
+                class="btn-small"
+                [disabled]="submitting"
+                (click)="checkOut(item.personId)">
+                Check Out
+              </button>
+              <span *ngIf="item.checkOutTime" class="completed">
+                Completed
+              </span>
+            </td>
+          </tr>
+
+          <tr *ngIf="!loading && records.length === 0">
+            <td colspan="8" class="empty-state">
+              No attendance records found.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</div>

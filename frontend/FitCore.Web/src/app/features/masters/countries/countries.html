@@ -1,0 +1,239 @@
+
+<div class="countries-page">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb">
+        <span>Dashboard</span>
+        <span>/</span>
+        <span>Masters</span>
+        <span>/</span>
+        <span>Countries</span>
+      </div>
+      <h2 class="page-title">Country Management</h2>
+    </div>
+
+    <button class="btn btn-primary" (click)="openAddForm()">
+      + Add Country
+    </button>
+  </div>
+
+  <!-- Alerts -->
+  @if (successMessage) {
+    <div class="alert alert-success">
+      {{ successMessage }}
+    </div>
+  }
+
+  @if (errorMessage) {
+    <div class="alert alert-danger">
+      {{ errorMessage }}
+    </div>
+  }
+
+  <!-- Country Table Card -->
+  <div class="content-card">
+
+    <div class="card-toolbar">
+      <h3 class="card-heading">Country List</h3>
+
+      <div class="search-box">
+        <input
+          type="text"
+          placeholder="Search country..."
+          [value]="searchText"
+          (input)="onSearch($any($event.target).value)"
+        />
+      </div>
+    </div>
+
+    <div class="table-responsive">
+
+      @if (loading) {
+        <div class="loading-state">
+          <div class="spinner"></div>
+          <p>Loading countries...</p>
+        </div>
+      } @else {
+
+        <table class="country-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Country Name</th>
+              <th>ISO2 Code</th>
+              <th>ISO3 Code</th>
+              <th>Phone Code</th>
+              <!-- <th>Status</th> -->
+              <th>Action</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (country of filteredCountries; track country.id; let i = $index) {
+              <tr>
+                <td>{{ i + 1 }}</td>
+
+                <td>
+                  <div class="country-name">
+                    <div class="country-avatar">
+                      {{ (country.name ?? '?').charAt(0).toUpperCase() }}
+                    </div>
+                    <span>{{ country.name ?? '-' }}</span>
+                  </div>
+                </td>
+
+                <td>
+                  <span class="code-badge">
+                    {{ country.iso2Code ?? '-' }}
+                  </span>
+                </td>
+
+                <td>
+                  <span class="code-badge">
+                    {{ country.iso3Code ?? '-' }}
+                  </span>
+                </td>
+
+                <td>
+                  <span class="phone-code">
+                    {{ country.phoneCode ?? '-' }}
+                  </span>
+                </td>
+
+                <!-- <td>
+                  @if (country.isActive) {
+                    <span class="status-badge status-active">Active</span>
+                  } @else {
+                    <span class="status-badge status-inactive">Inactive</span>
+                  }
+                </td> -->
+
+                <td>
+                  <div class="action-buttons">
+                    <button
+                      class="btn btn-danger"
+                      [disabled]="!country.id"
+                      (click)="deleteCountry(country)">
+                      Delete
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7">
+                  <div class="empty-state">
+                    <p>No countries found.</p>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+
+      }
+
+    </div>
+
+    <div class="table-footer">
+      Total Countries: <strong>{{ filteredCountries.length }}</strong>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- Add Country Modal -->
+@if (showForm) {
+  <div class="modal-backdrop">
+    <div class="modal-container">
+
+      <div class="modal-header">
+        <h3 class="modal-title">Add New Country</h3>
+
+        <button class="modal-close" (click)="closeForm()">
+          &times;
+        </button>
+      </div>
+
+      <form [formGroup]="countryForm" (ngSubmit)="saveCountry()">
+
+        <div class="modal-body">
+
+          <div class="form-group">
+            <label>Country Name <span class="required">*</span></label>
+            <input
+              type="text"
+              class="form-control"
+              formControlName="name"
+              placeholder="Enter country name" />
+
+            @if (countryForm.controls.name.touched && countryForm.controls.name.invalid) {
+              <small class="validation-error">Country name is required.</small>
+            }
+          </div>
+
+          <div class="form-row">
+
+            <div class="form-group">
+              <label>ISO2 Code <span class="required">*</span></label>
+              <input
+                type="text"
+                class="form-control"
+                formControlName="iso2Code"
+                maxlength="2"
+                placeholder="IN" />
+
+              @if (countryForm.controls.iso2Code.touched && countryForm.controls.iso2Code.invalid) {
+                <small class="validation-error">Enter a valid 2-letter code.</small>
+              }
+            </div>
+
+            <div class="form-group">
+              <label>ISO3 Code <span class="required">*</span></label>
+              <input
+                type="text"
+                class="form-control"
+                formControlName="iso3Code"
+                maxlength="3"
+                placeholder="IND" />
+
+              @if (countryForm.controls.iso3Code.touched && countryForm.controls.iso3Code.invalid) {
+                <small class="validation-error">Enter a valid 3-letter code.</small>
+              }
+            </div>
+
+          </div>
+
+          <div class="form-group">
+            <label>Phone Code <span class="required">*</span></label>
+            <input
+              type="text"
+              class="form-control"
+              formControlName="phoneCode"
+              placeholder="+91" />
+
+            @if (countryForm.controls.phoneCode.touched && countryForm.controls.phoneCode.invalid) {
+              <small class="validation-error">Phone code is required.</small>
+            }
+          </div>
+
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="closeForm()">
+            Cancel
+          </button>
+
+          <button type="submit" class="btn btn-primary" [disabled]="saving">
+            {{ saving ? 'Saving...' : 'Save Country' }}
+          </button>
+        </div>
+
+      </form>
+
+    </div>
+  </div>
+}

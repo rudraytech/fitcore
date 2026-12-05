@@ -1,0 +1,223 @@
+
+<aside class="sidebar" [class.open]="isOpen">
+
+  <div class="brand">
+    <div class="brand-icon">F</div>
+    <div class="brand-name">
+      <h2>FitCore</h2>
+      <span>GYM MANAGEMENT</span>
+    </div>
+  </div>
+
+  <div class="sidebar-user">
+    <div class="user-avatar">{{userInitials}}</div>
+    <div class="user-details">
+      <strong>{{userName}}</strong>
+      <span>{{userRole}}</span>
+    </div>
+  </div>
+
+  <div class="menu-label">MAIN MENU</div>
+
+  <!-- Dynamic Role-Based Menu -->
+  <nav class="sidebar-menu">
+
+    @for (menu of menuItems; track menu.route) {
+
+    @if (menu.children?.length) {
+
+      <!-- Parent menu -->
+      <button
+        type="button"
+        class="menu-parent"
+        [class.expanded]="isExpanded(menu.title)"
+        [class.active]="isChildActive(menu)"
+        (click)="toggleSubMenu(menu.title)">
+
+        <span class="menu-icon">{{ menu.icon }}</span>
+        <span class="menu-title">{{ menu.title }}</span>
+
+        <span class="submenu-arrow"
+              [class.rotated]="isExpanded(menu.title)">
+          ›
+        </span>
+      </button>
+
+      <!-- Child menus -->
+      @if (isExpanded(menu.title)) {
+        <div class="submenu">
+
+          @for (child of menu.children; track child.route) {
+            <a
+              [routerLink]="child.route"
+              routerLinkActive="active"
+              [routerLinkActiveOptions]="{ exact: true }"
+              (click)="onNavigate()">
+
+              <span class="submenu-dot"></span>
+              {{ child.title }}
+
+            </a>
+          }
+
+        </div>
+      }
+
+    } @else {
+
+      <!-- Normal menu -->
+      <a
+        [routerLink]="menu.route"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        (click)="onNavigate()">
+
+        <span class="menu-icon">{{ menu.icon }}</span>
+        <span>{{ menu.title }}</span>
+
+      </a>
+
+    }
+
+  }
+
+
+  </nav>
+
+  <!-- <nav class="sidebar-nav">
+
+    <a routerLink="/dashboard"
+       routerLinkActive="active"
+       (click)="closeSidebar()">
+      <span class="nav-icon">▦</span>
+      <span>Dashboard</span>
+    </a>
+
+    <div class="menu-label">MANAGEMENT</div>
+
+    <a routerLink="/gyms"
+       routerLinkActive="active"
+       (click)="closeSidebar()">
+      <span class="nav-icon">▣</span>
+      <span>Gym Management</span>
+    </a>
+
+    <a routerLink="/branches"
+       routerLinkActive="active"
+       (click)="closeSidebar()">
+      <span class="nav-icon">⌂</span>
+      <span>Branch Management</span>
+    </a>
+
+    <a routerLink="/users"
+       routerLinkActive="active"
+       (click)="closeSidebar()">
+      <span class="nav-icon">♙</span>
+      <span>User Management</span>
+    </a>
+
+    <button class="menu-toggle"
+            (click)="toggleMenu('master')">
+      <span>
+        <span class="nav-icon">⚙</span>
+        Masters
+      </span>
+      <span>{{ expandedMenu === 'master' ? '⌄' : '›' }}</span>
+    </button>
+
+    @if (expandedMenu === 'master') {
+      <div class="submenu">
+        <a routerLink="/masters/countries"
+           routerLinkActive="active"
+           (click)="closeSidebar()">Countries</a>
+
+        <a routerLink="/masters/states"
+           routerLinkActive="active"
+           (click)="closeSidebar()">States</a>
+
+        <a routerLink="/masters/cities"
+           routerLinkActive="active"
+           (click)="closeSidebar()">Cities</a>
+
+        <a routerLink="/masters/postal-codes"
+           routerLinkActive="active"
+           (click)="closeSidebar()">Postal Codes</a>
+      </div>
+    }
+
+    <div class="menu-label">GYM OPERATIONS</div>
+
+    <a routerLink="/members"
+       routerLinkActive="active"
+       (click)="closeSidebar()">
+      <span class="nav-icon">♟</span>
+      <span>Members</span>
+    </a>
+
+    <a routerLink="/employees"
+       routerLinkActive="active"
+       (click)="closeSidebar()">
+      <span class="nav-icon">♧</span>
+      <span>Employees</span>
+    </a>
+
+    <a routerLink="/attendance"
+       routerLinkActive="active"
+       (click)="closeSidebar()">
+      <span class="nav-icon">◷</span>
+      <span>Attendance</span>
+    </a>
+
+    <a routerLink="/memberships"
+       routerLinkActive="active"
+       (click)="closeSidebar()">
+      <span class="nav-icon">▤</span>
+      <span>Membership Plans</span>
+    </a>
+
+    <div class="menu-label">FINANCE</div>
+
+    <a routerLink="/payments"
+       routerLinkActive="active"
+       (click)="closeSidebar()">
+      <span class="nav-icon">₹</span>
+      <span>Payments</span>
+    </a>
+
+    <a routerLink="/expenses"
+       routerLinkActive="active"
+       (click)="closeSidebar()">
+      <span class="nav-icon">↗</span>
+      <span>Expenses</span>
+    </a>
+
+    <div class="menu-label">SYSTEM</div>
+
+    <a routerLink="/roles"
+       routerLinkActive="active"
+       (click)="closeSidebar()">
+      <span class="nav-icon">♜</span>
+      <span>Roles & Permissions</span>
+    </a>
+
+    <a routerLink="/reports"
+       routerLinkActive="active"
+       (click)="closeSidebar()">
+      <span class="nav-icon">▥</span>
+      <span>Reports</span>
+    </a>
+
+    <a routerLink="/settings"
+       routerLinkActive="active"
+       (click)="closeSidebar()">
+      <span class="nav-icon">⚙</span>
+      <span>Settings</span>
+    </a>
+
+  </nav> -->
+
+  <div class="sidebar-bottom">
+    <span>FitCore ERP v1.0.0</span>
+  </div>
+
+</aside>

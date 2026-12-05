@@ -1,0 +1,163 @@
+<div class="cities-page">
+
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb">Masters / City</div>
+      <h2 class="page-title">City Master</h2>
+      <p class="page-description">Manage cities and their associated states.</p>
+    </div>
+
+    <button class="btn btn-primary" (click)="openAddForm()">
+      + Add City
+    </button>
+  </div>
+
+  <div class="content-card">
+    <div class="card-toolbar">
+      <h3>City List</h3>
+
+      <input
+        type="text"
+        class="search-input"
+        placeholder="Search city, code or state..."
+        [(ngModel)]="searchText"
+      />
+    </div>
+
+    <div class="table-responsive">
+      <table class="city-table">
+        <thead>
+          <tr>
+            <th>City Name</th>
+            <!-- <th>City Code</th> -->
+            <th>State</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @if (isLoading) {
+            <tr>
+              <td colspan="5" class="empty-message">Loading cities...</td>
+            </tr>
+          } @else {
+            @for (city of filteredCities; track city.id) {
+              <tr>
+                <td>
+                  <div class="city-name">
+                    <span class="city-avatar">
+                      {{ city.name?.charAt(0)?.toUpperCase() ?? '?' }}
+                    </span>
+                    <strong>{{ city.name ?? '-' }}</strong>
+                  </div>
+                </td>
+
+                <!-- <td>
+                  <span class="code-badge">{{ city.code ?? '-' }}</span>
+                </td> -->
+
+                <td>{{ getStateName(city.stateId) }}</td>
+
+                <td>
+                  <span
+                    class="status-badge"
+                    [class.status-active]="city.isActive !== false"
+                    [class.status-inactive]="city.isActive === false">
+                    {{ city.isActive === false ? 'Inactive' : 'Active' }}
+                  </span>
+                </td>
+
+                <td>
+                  <button
+                    class="btn-delete"
+                    [disabled]="!city.id"
+                    (click)="deleteCity(city)">
+                    Delete
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="empty-message">
+                  No cities found.
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  @if (showForm) {
+    <div class="modal-backdrop" (click)="closeForm()">
+      <div class="modal-container" (click)="$event.stopPropagation()">
+
+        <div class="modal-header">
+          <div>
+            <h3>Add City</h3>
+            <p>Enter the city details below.</p>
+          </div>
+
+          <button class="modal-close" (click)="closeForm()">×</button>
+        </div>
+
+        <div class="modal-body">
+
+          <div class="form-group">
+            <label>State <span class="required">*</span></label>
+
+            <select class="form-control" [(ngModel)]="form.stateId">
+              <option value="">Select State</option>
+
+              @for (state of states; track state.id) {
+                <option [value]="state.id">
+                  {{ state.name }}
+                </option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>City Name <span class="required">*</span></label>
+
+            <input
+              type="text"
+              class="form-control"
+              placeholder="Enter city name"
+              [(ngModel)]="form.name"
+            />
+          </div>
+
+          <div class="form-group">
+            <label>City Code <span class="required">*</span></label>
+
+            <input
+              type="text"
+              class="form-control"
+              placeholder="Enter city code"
+              [(ngModel)]="form.code"
+            />
+          </div>
+
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-secondary" (click)="closeForm()">
+            Cancel
+          </button>
+
+          <button
+            class="btn btn-primary"
+            [disabled]="isSaving"
+            (click)="saveCity()">
+            {{ isSaving ? 'Saving...' : 'Save City' }}
+          </button>
+        </div>
+
+      </div>
+    </div>
+  }
+
+</div>

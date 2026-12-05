@@ -1,0 +1,294 @@
+
+<div class="members-page">
+
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb">Dashboard / Member Management</div>
+      <h2>Member Management</h2>
+      <p>Manage your gym members, profiles and member records.</p>
+    </div>
+
+    <button class="btn-primary" (click)="openAddMember()">
+      <span>＋</span> Add Member
+    </button>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon total">👥</div>
+      <div>
+        <span>Total Members</span>
+        <h3>{{ members.length }}</h3>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon active">✓</div>
+      <div>
+        <span>Active Members</span>
+        <h3>{{ activeCount }}</h3>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon inactive">◷</div>
+      <div>
+        <span>Inactive Members</span>
+        <h3>{{ inactiveCount }}</h3>
+      </div>
+    </div>
+  </div>
+
+  <div class="content-card">
+
+    <div class="toolbar">
+      <div class="search-box">
+        <span>⌕</span>
+        <input
+          type="text"
+          placeholder="Search by name, code, phone or email..."
+          [(ngModel)]="searchText"
+          (ngModelChange)="applyFilters()">
+      </div>
+
+      <select [(ngModel)]="statusFilter" (ngModelChange)="applyFilters()">
+        <option value="all">All Members</option>
+        <option value="active">Active</option>
+        <option value="inactive">Inactive</option>
+      </select>
+    </div>
+
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>Member</th>
+            <th>Member Code</th>
+            <th>Phone</th>
+            <th>Email</th>
+            <th>Joining Date</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngIf="loading">
+            <td colspan="7" class="empty-state">Loading members...</td>
+          </tr>
+
+          <tr *ngIf="!loading && filteredMembers.length === 0">
+            <td colspan="7" class="empty-state">
+              No members found.
+            </td>
+          </tr>
+
+          <tr *ngFor="let member of filteredMembers">
+            <td>
+              <div class="member-info">
+                <div class="avatar">
+                  {{ (member.fullName || 'Member').charAt(0).toUpperCase() }}
+                </div>
+                <div>
+                  <strong>{{ member.fullName }}</strong>
+                  <small>{{ member.gender || 'Gender not specified' }}</small>
+                </div>
+              </div>
+            </td>
+
+            <td>{{ member.memberCode }}</td>
+            <td>{{ member.phone }}</td>
+            <td>{{ member.email || '—' }}</td>
+            <td>{{ member.joiningDate | date:'dd MMM yyyy' }}</td>
+
+            <td>
+              <span class="status"
+                    [class.active]="member.isActive"
+                    [class.inactive]="!member.isActive">
+                {{ member.isActive ? 'Active' : 'Inactive' }}
+              </span>
+            </td>
+
+            <td>
+              <div class="actions">
+                <button class="btn-icon edit"
+                        title="Edit member"
+                        (click)="openEditMember(member)">
+                  ✎
+                </button>
+
+                <button class="btn-icon delete"
+                        title="Deactivate member"
+                        [disabled]="!member.isActive"
+                        (click)="deleteMember(member)">
+                  ⊖
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="table-footer">
+      Showing {{ filteredMembers.length }} of {{ members.length }} members
+    </div>
+  </div>
+
+</div>
+
+<!-- Add / Edit Member Modal -->
+<div class="modal-backdrop" *ngIf="showModal">
+  <div class="member-modal">
+
+    <div class="modal-header">
+      <div>
+        <h3>{{ isEditMode ? 'Edit Member' : 'Add New Member' }}</h3>
+        <p>Enter the member's personal and contact details.</p>
+      </div>
+
+      <button class="close-btn" (click)="closeModal()">×</button>
+    </div>
+
+    <form #memberForm="ngForm" (ngSubmit)="saveMember()">
+
+      <div class="form-grid">
+
+        <div class="form-group" *ngIf="isSuperAdmin">
+          <label>Gym Group <span>*</span></label>
+          <select
+            name="gymId"
+            [(ngModel)]="form.gymId"
+            (ngModelChange)="onGymChange($event)"
+            required>
+            <option value="">Select Gym Group</option>
+            <option *ngFor="let gym of gyms" [value]="gym.id">
+              {{ gym.name }}
+            </option>
+          </select>
+        </div>
+
+        <div class="form-group" *ngIf="!isSuperAdmin">
+          <label>Gym Group</label>
+          <input [value]="form.gymId" disabled>
+        </div>
+
+        <div class="form-group">
+          <label>Branch <span>*</span></label>
+
+          <select
+            *ngIf="!isBranchAdmin && !isReceptionist"
+            name="branchId"
+            [(ngModel)]="form.branchId"
+            required>
+            <option value="">Select Branch</option>
+            <option *ngFor="let branch of branches" [value]="branch.id">
+              {{ branch.name }}
+            </option>
+          </select>
+
+          <input
+            *ngIf="isBranchAdmin || isReceptionist"
+            [value]="branchId"
+            disabled>
+        </div>
+
+        <div class="form-group">
+          <label>Member Code <span>*</span></label>
+          <input
+            name="memberCode"
+            [(ngModel)]="form.memberCode"
+            placeholder="e.g. MEM001"
+            required>
+        </div>
+
+        <div class="form-group">
+          <label>Full Name <span>*</span></label>
+          <input
+            name="fullName"
+            [(ngModel)]="form.fullName"
+            placeholder="Enter full name"
+            required>
+        </div>
+
+        <div class="form-group">
+          <label>Mobile Number <span>*</span></label>
+          <input
+            name="phone"
+            [(ngModel)]="form.phone"
+            placeholder="Enter mobile number"
+            required>
+        </div>
+
+        <div class="form-group">
+          <label>Email</label>
+          <input
+            type="email"
+            name="email"
+            [(ngModel)]="form.email"
+            placeholder="Enter email address">
+        </div>
+
+        <div class="form-group">
+          <label>Date of Birth</label>
+          <input
+            type="date"
+            name="dateOfBirth"
+            [(ngModel)]="form.dateOfBirth">
+        </div>
+
+        <div class="form-group">
+          <label>Gender</label>
+          <select name="gender" [(ngModel)]="form.gender">
+            <option value="">Select Gender</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Joining Date <span>*</span></label>
+          <input
+            type="date"
+            name="joiningDate"
+            [(ngModel)]="form.joiningDate"
+            required>
+        </div>
+
+        <div class="form-group full-width">
+          <label>Address</label>
+          <textarea
+            name="address"
+            [(ngModel)]="form.address"
+            rows="3"
+            placeholder="Enter member address"></textarea>
+        </div>
+
+        <div class="form-group" *ngIf="isEditMode">
+          <label>Member Status</label>
+          <select name="isActive" [(ngModel)]="form.isActive">
+            <option [ngValue]="true">Active</option>
+            <option [ngValue]="false">Inactive</option>
+          </select>
+        </div>
+
+      </div>
+
+      <div class="error-message" *ngIf="errorMessage">
+        {{ errorMessage }}
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" (click)="closeModal()">
+          Cancel
+        </button>
+
+        <button type="submit" class="btn-primary" [disabled]="saving">
+          {{ saving ? 'Saving...' : (isEditMode ? 'Update Member' : 'Save Member') }}
+        </button>
+      </div>
+
+    </form>
+  </div>
+</div>

@@ -1,0 +1,58 @@
+<div class="workout-page">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb">Fitness / Member Workout / Assign</div>
+      <h2>Assign Workout Plan</h2>
+      <p>Assign a workout program to a member and trainer.</p>
+    </div>
+  </div>
+
+  <section class="panel">
+    <div class="form-grid">
+      <label>
+        Member *
+        <select [(ngModel)]="model.memberId">
+          <option value="">Select Member</option>
+          <option *ngFor="let member of members" [value]="member.id">
+            {{ member.firstName }} {{ member.lastName }}
+          </option>
+        </select>
+      </label>
+
+      <label>
+        Workout Plan *
+        <select [(ngModel)]="model.workoutPlanId">
+          <option value="">Select Workout Plan</option>
+          <option *ngFor="let plan of plans" [value]="plan.id">
+            {{ plan.name }} — {{ plan.durationInWeeks }} weeks
+          </option>
+        </select>
+      </label>
+
+      <label>
+        Start Date *
+        <input type="date" [(ngModel)]="model.startDate">
+      </label>
+
+      <label>
+        Trainer User ID *
+        <input [(ngModel)]="model.trainerId"
+          placeholder="Trainer's user GUID">
+      </label>
+
+      <label class="full">
+        Notes
+        <textarea [(ngModel)]="model.notes"
+          placeholder="Instructions for the member or trainer"></textarea>
+      </label>
+    </div>
+
+    <p class="error" *ngIf="errorMessage">{{ errorMessage }}</p>
+    <p class="success" *ngIf="successMessage">{{ successMessage }}</p>
+
+    <button class="btn-primary" type="button"
+      [disabled]="saving" (click)="assign()">
+      {{ saving ? 'Assigning...' : 'Assign Workout Plan' }}
+    </button>
+  </section>
+</div>

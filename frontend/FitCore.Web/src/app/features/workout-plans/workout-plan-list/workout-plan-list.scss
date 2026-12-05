@@ -1,0 +1,182 @@
+.workout-page {
+  padding: 24px;
+  color: #18243a;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 24px;
+
+  h2 {
+    margin: 8px 0;
+    font-size: 26px;
+  }
+
+  p {
+    color: #7a8495;
+    margin: 0;
+  }
+}
+
+.breadcrumb {
+  color: #ed762b;
+  font-size: 13px;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.stat-card,
+.table-wrapper {
+  background: #fff;
+  border: 1px solid #e8ebf0;
+  border-radius: 12px;
+}
+
+.stat-card {
+  padding: 20px;
+
+  span {
+    display: block;
+    color: #7a8495;
+    font-size: 13px;
+  }
+
+  strong {
+    display: block;
+    margin-top: 8px;
+    font-size: 25px;
+  }
+}
+
+.toolbar {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 18px;
+
+  input {
+    flex: 1;
+  }
+
+  input,
+  select {
+    min-height: 42px;
+    border: 1px solid #dfe3ea;
+    border-radius: 8px;
+    padding: 0 12px;
+    background: white;
+  }
+}
+
+.btn-primary,
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 16px;
+  border-radius: 8px;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.btn-primary {
+  background: #ed762b;
+  color: white;
+}
+
+.btn-secondary {
+  border: 1px solid #dfe3ea;
+  color: #26354d;
+  background: white;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    text-align: left;
+    padding: 15px;
+    border-bottom: 1px solid #edf0f4;
+  }
+
+  th {
+    color: #758094;
+    font-size: 12px;
+    text-transform: uppercase;
+    background: #fafbfc;
+  }
+
+  td small {
+    display: block;
+    color: #8992a1;
+    margin-top: 5px;
+  }
+}
+
+.status {
+  padding: 5px 9px;
+  border-radius: 20px;
+  font-size: 12px;
+
+  &.active {
+    background: #e6f7ee;
+    color: #16844a;
+  }
+
+  &.inactive {
+    background: #f1f2f4;
+    color: #687386;
+  }
+}
+
+.actions {
+  white-space: nowrap;
+
+  a,
+  button {
+    border: 0;
+    background: none;
+    color: #e66d25;
+    cursor: pointer;
+    margin-right: 10px;
+    text-decoration: none;
+  }
+}
+
+.empty,
+.loading {
+  padding: 28px;
+  text-align: center;
+  color: #7a8495;
+}
+
+.error {
+  color: #bd3030;
+  margin-bottom: 12px;
+}
+
+@media (max-width: 900px) {
+  .table-wrapper {
+    overflow-x: auto;
+  }
+
+  .stats {
+    grid-template-columns: 1fr;
+  }
+
+  .page-header,
+  .toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}

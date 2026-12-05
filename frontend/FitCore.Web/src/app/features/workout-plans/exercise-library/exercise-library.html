@@ -1,0 +1,88 @@
+<div class="workout-page">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb">Fitness / Exercise Library</div>
+      <h2>Exercise Library</h2>
+      <p>Manage exercises available for workout templates.</p>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>Add Exercise</h3>
+
+    <div class="form-grid">
+      <label>Name *
+        <input [(ngModel)]="model.name" placeholder="Bench Press">
+      </label>
+
+      <label>Code *
+        <input [(ngModel)]="model.code" placeholder="EX-BP-001">
+      </label>
+
+      <label>Category
+        <select [(ngModel)]="model.category">
+          <option>Strength</option>
+          <option>Cardio</option>
+          <option>Flexibility</option>
+          <option>Mobility</option>
+          <option>Core</option>
+        </select>
+      </label>
+
+      <label>Muscle Group *
+        <input [(ngModel)]="model.muscleGroup" placeholder="Chest">
+      </label>
+
+      <label>Equipment
+        <input [(ngModel)]="model.equipment" placeholder="Barbell">
+      </label>
+
+      <label>Video URL
+        <input [(ngModel)]="model.videoUrl" placeholder="https://...">
+      </label>
+
+      <label class="full">Instructions
+        <textarea [(ngModel)]="model.instructions"></textarea>
+      </label>
+    </div>
+
+    <button class="btn-primary" type="button" (click)="create()">
+      Add Exercise
+    </button>
+
+    <p class="error" *ngIf="errorMessage">{{ errorMessage }}</p>
+  </div>
+
+  <div class="toolbar">
+    <input [(ngModel)]="search" placeholder="Search exercises">
+    <button class="btn-secondary" (click)="load()">Search</button>
+  </div>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Exercise</th>
+          <th>Code</th>
+          <th>Category</th>
+          <th>Muscle Group</th>
+          <th>Equipment</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let exercise of exercises">
+          <td>{{ exercise.name }}</td>
+          <td>{{ exercise.code }}</td>
+          <td>{{ exercise.category }}</td>
+          <td>{{ exercise.muscleGroup }}</td>
+          <td>{{ exercise.equipment || '-' }}</td>
+          <td>{{ exercise.isActive ? 'Active' : 'Inactive' }}</td>
+        </tr>
+        <tr *ngIf="!loading && exercises.length === 0">
+          <td colspan="6" class="empty">No exercises found.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

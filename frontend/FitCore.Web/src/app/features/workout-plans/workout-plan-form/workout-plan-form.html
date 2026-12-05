@@ -1,0 +1,152 @@
+<div class="form-page">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb">Fitness / Workout Plans</div>
+      <h2>{{ id ? 'Edit Workout Plan' : 'Create Workout Plan' }}</h2>
+      <p>Configure the plan details and weekly workout schedule.</p>
+    </div>
+    <a routerLink="/workout-plans" class="btn-secondary">Back to Plans</a>
+  </div>
+
+  <div class="error" *ngIf="errorMessage">{{ errorMessage }}</div>
+  <div *ngIf="loading">Loading workout plan...</div>
+
+  <ng-container *ngIf="!loading">
+    <section class="panel">
+      <h3>Plan Information</h3>
+
+      <div class="form-grid">
+        <label>
+          Plan Name *
+          <input [(ngModel)]="model.name" placeholder="e.g. Strength Builder">
+        </label>
+
+        <label>
+          Plan Code *
+          <input [(ngModel)]="model.code" placeholder="e.g. STR-001">
+        </label>
+
+        <label>
+          Duration (weeks) *
+          <input type="number" min="1" max="104"
+            [(ngModel)]="model.durationInWeeks">
+        </label>
+
+        <label>
+          Level
+          <select [(ngModel)]="model.level">
+            <option>Beginner</option>
+            <option>Intermediate</option>
+            <option>Advanced</option>
+          </select>
+        </label>
+
+        <label>
+          Goal
+          <select [(ngModel)]="model.goal">
+            <option>General Fitness</option>
+            <option>Weight Loss</option>
+            <option>Muscle Gain</option>
+            <option>Strength</option>
+            <option>Endurance</option>
+            <option>Flexibility</option>
+          </select>
+        </label>
+
+        <label class="full">
+          Description
+          <textarea [(ngModel)]="model.description"
+            placeholder="Describe this workout program"></textarea>
+        </label>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading">
+        <div>
+          <h3>Weekly Workout Schedule</h3>
+          <p>Choose training days and add exercises to each day.</p>
+        </div>
+
+        <select #daySelect (change)="addDay(+daySelect.value); daySelect.value=''">
+          <option value="">+ Add Workout Day</option>
+          <option *ngFor="let day of weekDays"
+            [value]="day.number"
+            [disabled]="isDayAlreadyAdded(day.number)">
+            {{ day.name }}
+          </option>
+        </select>
+      </div>
+
+      <div class="day-card" *ngFor="let day of days; let i = index">
+        <div class="day-heading">
+          <div>
+            <strong>{{ day.dayName }}</strong>
+            <small>Workout day {{ day.dayNumber }}</small>
+          </div>
+          <button type="button" class="danger-link"
+            (click)="removeDay(i)">Remove Day</button>
+        </div>
+
+        <label class="day-notes">
+          Day notes
+          <input [(ngModel)]="day.notes"
+            placeholder="e.g. Upper body strength">
+        </label>
+
+        <div class="exercise-row"
+          *ngFor="let exercise of day.exercises; let j = index">
+
+          <label>
+            Exercise
+            <select [(ngModel)]="exercise.exerciseId">
+              <option value="">Select Exercise</option>
+              <option *ngFor="let item of exercises" [value]="item.id">
+                {{ item.name }} — {{ item.muscleGroup }}
+              </option>
+            </select>
+          </label>
+
+          <label>
+            Sets
+            <input type="number" min="1" [(ngModel)]="exercise.sets">
+          </label>
+
+          <label>
+            Reps
+            <input type="number" min="1" [(ngModel)]="exercise.reps">
+          </label>
+
+          <label>
+            Rest (sec)
+            <input type="number" min="0" [(ngModel)]="exercise.restSeconds">
+          </label>
+
+          <label>
+            Target kg
+            <input type="number" min="0" step="0.5"
+              [(ngModel)]="exercise.targetWeightKg">
+          </label>
+
+          <button type="button" class="danger-link"
+            (click)="removeExercise(day, j)">Remove</button>
+        </div>
+
+        <button type="button" class="btn-secondary"
+          (click)="addExercise(day)">+ Add Exercise</button>
+      </div>
+
+      <div class="empty" *ngIf="days.length === 0">
+        No workout days added yet.
+      </div>
+    </section>
+
+    <div class="form-actions">
+      <a routerLink="/workout-plans" class="btn-secondary">Cancel</a>
+      <button type="button" class="btn-primary"
+        [disabled]="saving" (click)="save()">
+        {{ saving ? 'Saving...' : (id ? 'Update Plan' : 'Create Plan') }}
+      </button>
+    </div>
+  </ng-container>
+</div>
