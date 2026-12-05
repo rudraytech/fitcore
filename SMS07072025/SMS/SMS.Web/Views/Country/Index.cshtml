@@ -1,0 +1,41 @@
+﻿@model IEnumerable<SMS.Web.Models.Master.CountryMasterModel>
+
+@{
+    ViewData["Title"] = "Country";
+}
+
+<h2>@ViewData["Title"]</h2>
+<hr />
+<div class="text-end">
+    <a class="btn btn-primary" asp-action="AddCountry">Add New Country</a>
+</div>
+<table class="table">
+    <thead>
+        <tr>
+            <th>
+                Country ID
+            </th>
+            <th>
+                Country Name
+            </th>
+            <th>
+                Country Short Name
+            </th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.CountryID</td>
+                <td>@item.CountryName</td>
+                <td>@item.CountryCode</td>
+                <td>
+                    <a class="btn btn-primary" asp-action="UpdateCountry" asp-route-id="@item.CountryID">Edit</a>&nbsp;||
+                    <a class="btn btn-danger" asp-action="DeleteCountry" asp-route-id="@item.CountryID">Delete</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

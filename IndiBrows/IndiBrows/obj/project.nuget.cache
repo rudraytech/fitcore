@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "dgSpecHash": "nYHqv8NP08Q=",
+  "success": true,
+  "projectFilePath": "C:\\RudrayTechnology\\IndiBrows\\IndiBrows\\IndiBrows.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\rocky\\.nuget\\packages\\microsoft.web.webview2\\1.0.3650.58\\microsoft.web.webview2.1.0.3650.58.nupkg.sha512"
+  ],
+  "logs": []
+}

@@ -1,0 +1,76 @@
+﻿@model SMS.Web.ViewModel.SchoolGroupRegistrationViewModel
+
+@{
+    ViewData["Title"] = "Delete School Group";
+}
+
+<div class="card">
+    <form asp-action="" method="post">
+        <div class="card-header">
+            <h4>@ViewData["Title"]</h4>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <input type="hidden" asp-for="SchoolGroupID" />
+                <label asp-for="SchoolGroupName"></label>
+                <input asp-for="SchoolGroupName" class="form-control" readonly />
+                <span asp-validation-for="SchoolGroupName" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="ContactPersonName"></label>
+                <input asp-for="ContactPersonName" class="form-control" readonly />
+                <span asp-validation-for="ContactPersonName" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="ContactPersonPhoneNumber"></label>
+                <input asp-for="ContactPersonPhoneNumber" class="form-control" readonly />
+                <span asp-validation-for="ContactPersonPhoneNumber" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="ContactPersonEmail"></label>
+                <input asp-for="ContactPersonEmail" class="form-control" readonly />
+                <span asp-validation-for="ContactPersonEmail" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="SchoolGroupPhoneNumber"></label>
+                <input asp-for="SchoolGroupPhoneNumber" class="form-control" readonly />
+                <span asp-validation-for="SchoolGroupPhoneNumber" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="SchoolGroupEmailID"></label>
+                <input asp-for="SchoolGroupEmailID" class="form-control" readonly />
+                <span asp-validation-for="SchoolGroupEmailID"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Countries"></label>
+                @Html.DropDownListFor(x => Model.CountryID, new SelectList(Model.Countries, "CountryID", "CountryName"), "---Select---", htmlAttributes: new { @class = "form-control", id = "Country", @disabled = "disabled" })
+            </div>
+            <div class="form-group">
+                <label asp-for="States"></label>
+                @Html.DropDownListFor(x => Model.StateID, new SelectList(Model.States, "StateID", "StateName"), "---Select---", htmlAttributes: new { @class = "form-control", id = "State", @disabled = "disabled" })
+            </div>
+            <div class="form-group">
+                <label asp-for="Cities"></label>
+                @Html.DropDownListFor(x => Model.CityID, new SelectList(Model.Cities, "CityID", "CityName"), "---Select---", htmlAttributes: new { @class = "form-control", id = "City", @disabled = "disabled" })
+            </div>
+            <div class="form-group">
+                <label asp-for="RegisteredAddress"></label>
+                <input asp-for="RegisteredAddress" class="form-control" readonly />
+                <span asp-validation-for="RegisteredAddress" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="PinCode"></label>
+                <input asp-for="PinCode" class="form-control" readonly />
+                <span asp-validation-for="PinCode" class="text-danger"></span>
+            </div>
+            @* <div class="form-group mt-2">
+                <input type="submit" class="btn btn-success" value="Delete Group of School" />
+                <a asp-action="Index" class="btn btn-danger">Cancel</a>
+            </div> *@
+        </div>
+        <div class="card-footer text-end">
+            <input type="submit" value="Delete School of Group" class="btn btn-primary" />
+            <a asp-action="Index" class="btn btn-danger">Cancel</a>
+        </div>
+    </form>
+</div>

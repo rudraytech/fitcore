@@ -1,0 +1,35 @@
+﻿@model SMS.Web.ViewModel.CityViewModel
+
+@{
+    ViewData["Title"] = "Delete City";
+}
+
+<div class="card">
+    <div class="card-header">
+        <h4>Delete City</h4>
+        <div class="card-body">
+            <div class="form-group">
+                <label asp-for="CountryList"></label>
+                @Html.DropDownListFor(x => Model.CountryID, new SelectList(Model.CountryList, "CountryID", "CountryName"), "---Select---", htmlAttributes: new { @class = "form-control", id = "Country", @disabled = "disabled" })
+            </div>
+            <div class="form-group">
+                <label asp-for="StateList"></label>
+                @Html.DropDownListFor(x => Model.StateID, new SelectList(Model.StateList, "StateID", "StateName"), "---Select---", htmlAttributes: new { @class = "form-control", id = "State", @disabled = "disabled" })
+            </div>
+            <div class="form-group">
+                <label asp-for="CityName"></label>
+                <input asp-for="CityName" class="form-control" readonly />
+                <span asp-validation-for="CityName" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="CityShortName"></label>
+                <input asp-for="CityShortName" class="form-control" readonly />
+                <span asp-validation-for="CityShortName" class="text-danger"></span>
+            </div>
+            <div class="form-group mt-2">
+                <input type="submit" class="btn btn-primary" value="Add City" />
+                <a asp-action="Index" class="btn btn-danger">Cancel</a>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,35 @@
+﻿
+@{
+}
+
+<h2>City List</h2>
+<hr />
+
+<a asp-action="AddCity" class="btn btn-primary">Add City</a>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>City ID</th>
+            <th>City Name</th>
+            <th>State</th>
+            <th>Country</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.CityID</td>
+                <td>@item.CityName</td>
+                <td>@item.StateName</td>
+                <td>@item.CountryName</td>
+                <td>
+                    <a class="btn btn-primary" asp-action="EditCity" asp-route-id="@item.CityID">Edit</a>&nbsp;||
+                    <a class="btn btn-danger" asp-action="DeleteCity" asp-route-id="@item.CityID">Delete</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

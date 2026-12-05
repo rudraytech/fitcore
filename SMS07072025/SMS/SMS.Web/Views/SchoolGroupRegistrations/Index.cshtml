@@ -1,0 +1,48 @@
+﻿@model IEnumerable<SMS.Web.ViewModel.SchoolGroupRegistrationViewModel>
+@{
+}
+
+<h2>Group of School</h2>
+<hr />
+
+<a asp-controller="SchoolGroupRegistrations" asp-action="AddSchoolGroup" class="btn btn-primary">Add Group</a>
+
+<div style="overflow-x:auto; width: auto;">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>@Html.DisplayNameFor(model => model.SchoolGroupName)</th>
+                <th>@Html.DisplayNameFor(m => m.ContactPersonName)</th>
+                <th>@Html.DisplayNameFor(m => m.ContactPersonPhoneNumber)</th>
+                <th>@Html.DisplayNameFor(m => m.ContactPersonEmail)</th>
+                <th>@Html.DisplayNameFor(m => m.SchoolGroupPhoneNumber)</th>
+                <th>@Html.DisplayNameFor(m => m.SchoolGroupEmailID)</th>
+                <th>@Html.DisplayNameFor(m => m.RegisteredAddress)</th>
+                <th>@Html.DisplayNameFor(m => m.CityName)</th>
+                <th>@Html.DisplayNameFor(m => m.StateName)</th>
+                <th>@Html.DisplayNameFor(m => m.CountryName)</th>
+                <th>@Html.DisplayNameFor(m => m.PinCode)</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td>@Html.DisplayFor(m => item.SchoolGroupName)</td>
+                    <td>@Html.DisplayFor(m => item.ContactPersonName)</td>
+                    <td>@Html.DisplayFor(m => item.ContactPersonPhoneNumber)</td>
+                    <td>@Html.DisplayFor(m => item.ContactPersonEmail)</td>
+                    <td>@Html.DisplayFor(m => item.SchoolGroupEmailID)</td>
+                    <td>@Html.DisplayFor(m => item.SchoolGroupPhoneNumber)</td>
+                    <td>@Html.DisplayFor(m => item.RegisteredAddress)</td>
+                    <td>@Html.DisplayFor(m => item.CityName)</td>
+                    <td>@Html.DisplayFor(m => item.StateName)</td>
+                    <td>@Html.DisplayFor(m => item.CountryName)</td>
+                    <td>@Html.DisplayFor(m => item.PinCode)</td>
+                    <td><a class="btn btn-primary" asp-action="EditSchoolGroup" asp-route-id="@item.SchoolGroupID">Edit</a> || <a asp-action="DeleteSchoolGroup" class="btn btn-danger" asp-route-id="@item.SchoolGroupID">Delete</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

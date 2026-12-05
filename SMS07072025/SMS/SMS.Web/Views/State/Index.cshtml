@@ -1,0 +1,39 @@
+﻿@model IEnumerable<SMS.Web.ViewModel.StateViewModel>
+
+@{
+    ViewData["Title"] = "State List";
+}
+
+<h2>@ViewData["Title"]</h2>
+<hr />
+
+<a asp-action="AddState" class="btn btn-primary">Add State</a>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>State ID</th>
+            <th>State Name</th>
+            <th>State Short Name</th>
+            <th>Country Name</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.StateID</td>
+                <td>@item.StateName</td>
+                <td>@item.StateShotName</td>
+                <td>@item.Country</td>
+                <td>
+                    <a class="btn btn-primary" asp-action="UpdateState" asp-route-id="@item.StateID">Edit</a>&nbsp;||
+                    <a class="btn btn-danger" asp-action="DeleteState" asp-route-id="@item.StateID">Delete</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+

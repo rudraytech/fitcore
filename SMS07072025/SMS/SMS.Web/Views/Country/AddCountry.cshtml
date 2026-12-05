@@ -1,0 +1,35 @@
+﻿@model SMS.Web.Models.Master.CountryMasterModel
+
+@{
+    ViewData["Title"] = "Add Country";
+}
+
+<h2>@ViewData["Title"]</h2>
+<hr />
+
+<div class="card">
+    <div class="card-header">@ViewData["Title"]</div>
+    <form asp-action="AddCountry" method="post">
+        <div class="card-body">
+            <div class="col-md-4">
+                <div class="form-group">
+                    <label asp-for="CountryName"></label>
+                    <input asp-for="CountryName" class="form-control" />
+                    <span asp-validation-for="CountryName" class="text-danger"></span>
+                </div>
+                <div class="form-group">
+                    <label asp-for="CountryCode"></label>
+                    <input asp-for="CountryCode" class="form-control" />
+                    <span asp-validation-for="CountryCode" class="text-danger"></span>
+                </div>
+            </div>
+        </div>
+        <div class="card-footer text-end">
+            <input type="submit" class="btn btn-primary" value="Submit" />
+            <a asp-action="Index" class="btn btn-danger">Cancel</a>
+        </div>
+    </form>
+</div>
+
+
+

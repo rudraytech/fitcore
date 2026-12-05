@@ -1,0 +1,25 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.10.35027.167
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SMS.Web", "SMS.Web\SMS.Web.csproj", "{EFC24EF2-DA9F-41E5-84A9-7F75F7BD84C8}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{EFC24EF2-DA9F-41E5-84A9-7F75F7BD84C8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EFC24EF2-DA9F-41E5-84A9-7F75F7BD84C8}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EFC24EF2-DA9F-41E5-84A9-7F75F7BD84C8}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EFC24EF2-DA9F-41E5-84A9-7F75F7BD84C8}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {B259B8D0-1EB5-4E35-9CE2-139DE76739F3}
+	EndGlobalSection
+EndGlobal
