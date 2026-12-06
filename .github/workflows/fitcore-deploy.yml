@@ -1,14 +1,87 @@
+
+name: FitCore - Deploy to Somee
+
+on:
+  push:
+    branches:
+      - dev
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Setup .NET
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore API
+        run: dotnet restore backend/FitCore.API/FitCore.API.csproj
+
+      - name: Build API
+        run: dotnet build backend/FitCore.API/FitCore.API.csproj -c Release --no-restore
+
+      # Setup Angular
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/FitCore.Web/package-lock.json
+
+      - name: Install Angular packages
+        working-directory: frontend/FitCore.Web
+        run: npm ci
+
+      - name: Build Angular
+        working-directory: frontend/FitCore.Web
+        run: npm run build -- --configuration production
+
+      # Publish API
+      - name: Publish API
+        run: dotnet publish backend/FitCore.API/FitCore.API.csproj -c Release --no-restore --output ./publish
+
+      # Copy Angular into API wwwroot
+      - name: Copy Angular files
+        shell: pwsh
+        run: |
+          $index = Get-ChildItem "frontend/FitCore.Web/dist" -Filter index.html -File -Recurse | Select-Object -First 1
+
+          if (-not $index) {
+              throw "Angular index.html not found."
+          }
+
+          $output = $index.Directory.FullName
+
+          New-Item -ItemType Directory -Path "./publish/wwwroot" -Force | Out-Null
+
+          Copy-Item "$output/*" "./publish/wwwroot/" -Recurse -Force
+
+      # Inject production connection string
       - name: Configure production settings
         shell: pwsh
         env:
           DB_CONNECTION: ${{ secrets.PRODUCTION_CONNECTION_STRING }}
         run: |
+          if ([string]::IsNullOrWhiteSpace($env:DB_CONNECTION)) {
+              throw "PRODUCTION_CONNECTION_STRING secret is missing."
+          }
+
           [xml]$config = Get-Content "./publish/web.config"
 
           $aspNetCore = $config.SelectSingleNode("//aspNetCore")
 
           if ($null -eq $aspNetCore) {
-              throw "aspNetCore element not found in web.config"
+              throw "aspNetCore element not found in web.config."
           }
 
           $envNode = $aspNetCore.SelectSingleNode("environmentVariables")
@@ -18,14 +91,34 @@
               $null = $aspNetCore.AppendChild($envNode)
           }
 
-          foreach ($item in @(
-              @{ Name = "ASPNETCORE_ENVIRONMENT"; Value = "Production" },
-              @{ Name = "ConnectionStrings__DefaultConnection"; Value = $env:DB_CONNECTION }
-          )) {
-              $node = $config.CreateElement("environmentVariable")
-              $node.SetAttribute("name", $item.Name)
-              $node.SetAttribute("value", $item.Value)
-              $null = $envNode.AppendChild($node)
+          $variables = @{
+              "ASPNETCORE_ENVIRONMENT" = "Production"
+              "ConnectionStrings__DefaultConnection" = $env:DB_CONNECTION
+          }
+
+          foreach ($key in $variables.Keys) {
+              $existing = $envNode.SelectSingleNode("environmentVariable[@name='$key']")
+
+              if ($null -eq $existing) {
+                  $existing = $config.CreateElement("environmentVariable")
+                  $null = $envNode.AppendChild($existing)
+              }
+
+              $existing.SetAttribute("name", $key)
+              $existing.SetAttribute("value", $variables[$key])
           }
 
           $config.Save("./publish/web.config")
+
+      # Deploy to Somee
+      - name: Deploy to Somee
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.SOMEE_FTP_SERVER }}
+          username: ${{ secrets.SOMEE_FTP_USERNAME }}
+          password: ${{ secrets.SOMEE_FTP_PASSWORD }}
+          protocol: ftp
+          port: 21
+          local-dir: ./publish/
+          server-dir: ${{ secrets.SOMEE_FTP_PATH }}
+          dangerous-clean-slate: false
