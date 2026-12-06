@@ -121,11 +121,11 @@ jobs:
               Value = $env:DB_CONNECTION
             },
             @{
-              Name = "SuperAdmin__Email"
+              Name = "BootstrapSuperAdmin__Email"
               Value = $env:SUPERADMIN_EMAIL
             },
             @{
-              Name = "SuperAdmin__Password"
+              Name = "BootstrapSuperAdmin__Password"
               Value = $env:SUPERADMIN_PASSWORD
             }
           )
