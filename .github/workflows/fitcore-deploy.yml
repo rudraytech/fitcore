@@ -56,35 +56,27 @@ jobs:
 
           $connection = $env:DB_CONNECTION.Trim()
 
-          # Validate SQL Server
           if ($connection -notmatch '(?i)(?:^|;)\s*(?:Server|Data Source|Address|Addr|Network Address)\s*=') {
               throw "SQL Server setting is missing."
           }
 
-          # Validate database
           if ($connection -notmatch '(?i)(?:^|;)\s*(?:Database|Initial Catalog)\s*=') {
               throw "Database setting is missing."
           }
 
-          # Reject invalid UserID keyword
           if ($connection -match '(?i)(?:^|;)\s*UserID\s*=') {
               throw "Invalid UserID keyword. Use User ID or UID."
           }
 
-          # Validate username
           if ($connection -notmatch '(?i)(?:^|;)\s*(?:User\s+ID|UID)\s*=') {
               throw "SQL username is missing."
           }
 
-          # Validate password
           if ($connection -notmatch '(?i)(?:^|;)\s*(?:Password|Pwd)\s*=') {
               throw "SQL password is missing."
           }
 
-          Write-Host "SQL Server setting: Valid"
-          Write-Host "Database setting: Valid"
-          Write-Host "SQL username setting: Valid"
-          Write-Host "Connection string validation passed."
+          Write-Host "SQL connection string validation passed."
 
       # 4. Restore API dependencies
       - name: Restore API
@@ -116,7 +108,14 @@ jobs:
       - name: Publish API
         run: dotnet publish backend/FitCore.API/FitCore.API.csproj -c Release --no-restore --output ./publish
 
-      # 10. Copy Angular build into API wwwroot
+      # 10. Create logs directory
+      - name: Create application logs directory
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path "./publish/logs" -Force | Out-Null
+          Write-Host "Application logs directory created."
+
+      # 11. Copy Angular build into API wwwroot
       - name: Copy Angular files
         shell: pwsh
         run: |
@@ -139,7 +138,7 @@ jobs:
 
           Write-Host "Angular files copied successfully."
 
-      # 11. Configure production settings
+      # 12. Configure production settings and stdout logging
       - name: Configure production settings
         shell: pwsh
         env:
@@ -153,7 +152,6 @@ jobs:
 
           $connection = $connection.Trim()
 
-          # Validate connection string before injection
           if ($connection -notmatch '(?i)(?:^|;)\s*(?:Server|Data Source|Address|Addr|Network Address)\s*=') {
               throw "SQL Server setting is missing."
           }
@@ -163,7 +161,7 @@ jobs:
           }
 
           if ($connection -match '(?i)(?:^|;)\s*UserID\s*=') {
-              throw "Invalid UserID keyword found."
+              throw "Invalid UserID keyword found. Use User ID or UID."
           }
 
           if ($connection -notmatch '(?i)(?:^|;)\s*(?:User\s+ID|UID)\s*=') {
@@ -187,6 +185,10 @@ jobs:
           if ($null -eq $aspNetCore) {
               throw "aspNetCore element not found in web.config."
           }
+
+          # Enable IIS ASP.NET Core Module stdout logging
+          $aspNetCore.SetAttribute("stdoutLogEnabled", "true")
+          $aspNetCore.SetAttribute("stdoutLogFile", ".\logs\stdout")
 
           # Create environmentVariables if missing
           $envNode = $aspNetCore.SelectSingleNode("environmentVariables")
@@ -236,10 +238,21 @@ jobs:
               throw "Connection string verification failed."
           }
 
+          $verifyAspNetCore = $verify.SelectSingleNode("//aspNetCore")
+
+          if ($verifyAspNetCore.GetAttribute("stdoutLogEnabled") -ne "true") {
+              throw "stdout logging is not enabled."
+          }
+
+          if ($verifyAspNetCore.GetAttribute("stdoutLogFile") -ne ".\logs\stdout") {
+              throw "stdout log path is not configured correctly."
+          }
+
           Write-Host "Production environment configured."
           Write-Host "Connection string injected and verified."
+          Write-Host "ASP.NET Core stdout logging enabled."
 
-      # 12. Deploy published files to Somee
+      # 13. Deploy published files to Somee
       - name: Deploy to Somee
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
