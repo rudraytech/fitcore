@@ -152,6 +152,25 @@ jobs:
           # Save web.config
           $xml.Save($webConfig)
 
+                    [xml]$checkXml = Get-Content $webConfig
+          $checkEnv = $checkXml.SelectSingleNode("//aspNetCore/environmentVariables")
+
+          foreach ($name in @(
+            "SuperAdmin__Email",
+            "SuperAdmin__Password"
+          )) {
+            $item = $checkEnv.SelectSingleNode(
+              "environmentVariable[@name='$name']"
+            )
+
+            if ($null -eq $item -or
+                [string]::IsNullOrWhiteSpace($item.GetAttribute("value"))) {
+              throw "$name was not correctly written to web.config."
+            }
+
+            Write-Host "$name successfully configured."
+          }
+
           # Create stdout logging folder
           New-Item -ItemType Directory -Force -Path "./publish/logs" | Out-Null
           New-Item -ItemType File -Force -Path "./publish/logs/.keep" | Out-Null
