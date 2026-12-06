@@ -12,21 +12,23 @@ permissions:
 
 jobs:
   build:
+    name: Build and Deploy FitCore
     runs-on: windows-latest
     environment: dev
 
     steps:
-      # 1. Checkout
+
+      # 1. Checkout source code
       - name: Checkout
         uses: actions/checkout@v4
 
-      # 2. Setup .NET
+      # 2. Setup .NET 8
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
 
-      # 3. Validate deployment secrets and SQL connection string
+      # 3. Validate deployment secrets and SQL connection
       - name: Validate deployment secrets and SQL connection
         shell: pwsh
         env:
@@ -54,64 +56,37 @@ jobs:
 
           $connection = $env:DB_CONNECTION.Trim()
 
+          # Validate SQL Server
+          if ($connection -notmatch '(?i)(?:^|;)\s*(?:Server|Data Source|Address|Addr|Network Address)\s*=') {
+              throw "SQL Server setting is missing."
+          }
+
+          # Validate database
+          if ($connection -notmatch '(?i)(?:^|;)\s*(?:Database|Initial Catalog)\s*=') {
+              throw "Database setting is missing."
+          }
+
           # Reject invalid UserID keyword
-          if ($connection -match '(?i)(^|;)\s*userid\s*=') {
-              throw "Invalid keyword UserID. Use User ID or UID."
+          if ($connection -match '(?i)(?:^|;)\s*UserID\s*=') {
+              throw "Invalid UserID keyword. Use User ID or UID."
           }
 
-          # Parse connection string
-          $builder = [System.Data.Common.DbConnectionStringBuilder]::new()
-          $builder.ConnectionString = $connection
-
-          # Read actual parsed keys
-          $keys = @($builder.Keys | ForEach-Object { [string]$_ })
-
-          Write-Host "Parsed connection string keys:"
-          $keys | ForEach-Object { Write-Host " - $_" }
-
-          # Find SQL Server key
-          $serverKey = $keys |
-              Where-Object { $_ -match '^(?i:server|data source|address|addr|network address)$' } |
-              Select-Object -First 1
-
-          # Find database key
-          $databaseKey = $keys |
-              Where-Object { $_ -match '^(?i:database|initial catalog)$' } |
-              Select-Object -First 1
-
-          # Find username key
-          $userKey = $keys |
-              Where-Object { $_ -match '^(?i:user id|uid)$' } |
-              Select-Object -First 1
-
-          if (-not $serverKey) {
-              throw "SQL Server name is missing. Parsed keys do not contain Server or Data Source."
+          # Validate username
+          if ($connection -notmatch '(?i)(?:^|;)\s*(?:User\s+ID|UID)\s*=') {
+              throw "SQL username is missing."
           }
 
-          if (-not $databaseKey) {
-              throw "Database name is missing."
+          # Validate password
+          if ($connection -notmatch '(?i)(?:^|;)\s*(?:Password|Pwd)\s*=') {
+              throw "SQL password is missing."
           }
 
-          if (-not $userKey) {
-              throw "SQL username is missing. Use User ID or UID."
-          }
-
-          $server = [string]$builder[$serverKey]
-          $database = [string]$builder[$databaseKey]
-
-          if ([string]::IsNullOrWhiteSpace($server)) {
-              throw "SQL Server value is empty."
-          }
-
-          if ([string]::IsNullOrWhiteSpace($database)) {
-              throw "Database value is empty."
-          }
-
-          Write-Host "SQL Server configuration: Valid"
-          Write-Host "Database configuration: Valid"
+          Write-Host "SQL Server setting: Valid"
+          Write-Host "Database setting: Valid"
+          Write-Host "SQL username setting: Valid"
           Write-Host "Connection string validation passed."
 
-      # 4. Restore API
+      # 4. Restore API dependencies
       - name: Restore API
         run: dotnet restore backend/FitCore.API/FitCore.API.csproj
 
@@ -119,7 +94,7 @@ jobs:
       - name: Build API
         run: dotnet build backend/FitCore.API/FitCore.API.csproj -c Release --no-restore
 
-      # 6. Setup Node
+      # 6. Setup Node.js
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -132,16 +107,16 @@ jobs:
         working-directory: frontend/FitCore.Web
         run: npm ci
 
-      # 8. Build Angular
+      # 8. Build Angular production
       - name: Build Angular
         working-directory: frontend/FitCore.Web
         run: npm run build -- --configuration production
 
-      # 9. Publish API
+      # 9. Publish ASP.NET Core API
       - name: Publish API
         run: dotnet publish backend/FitCore.API/FitCore.API.csproj -c Release --no-restore --output ./publish
 
-      # 10. Copy Angular files
+      # 10. Copy Angular build into API wwwroot
       - name: Copy Angular files
         shell: pwsh
         run: |
@@ -164,37 +139,39 @@ jobs:
 
           Write-Host "Angular files copied successfully."
 
-      # 11. Inject production configuration
+      # 11. Configure production settings
       - name: Configure production settings
         shell: pwsh
         env:
           DB_CONNECTION: ${{ secrets.PRODUCTION_CONNECTION_STRING }}
         run: |
-          if ([string]::IsNullOrWhiteSpace($env:DB_CONNECTION)) {
+          $connection = $env:DB_CONNECTION
+
+          if ([string]::IsNullOrWhiteSpace($connection)) {
               throw "Production database connection string is empty."
           }
 
-          $connection = $env:DB_CONNECTION.Trim()
+          $connection = $connection.Trim()
 
-          if ($connection -match '(?i)(^|;)\s*userid\s*=') {
-              throw "Invalid UserID keyword found. Use User ID or UID."
+          # Validate connection string before injection
+          if ($connection -notmatch '(?i)(?:^|;)\s*(?:Server|Data Source|Address|Addr|Network Address)\s*=') {
+              throw "SQL Server setting is missing."
           }
 
-          $builder = [System.Data.Common.DbConnectionStringBuilder]::new()
-          $builder.ConnectionString = $connection
+          if ($connection -notmatch '(?i)(?:^|;)\s*(?:Database|Initial Catalog)\s*=') {
+              throw "Database setting is missing."
+          }
 
-          $keys = @($builder.Keys | ForEach-Object { [string]$_ })
+          if ($connection -match '(?i)(?:^|;)\s*UserID\s*=') {
+              throw "Invalid UserID keyword found."
+          }
 
-          $serverKey = $keys |
-              Where-Object { $_ -match '^(?i:server|data source|address|addr|network address)$' } |
-              Select-Object -First 1
+          if ($connection -notmatch '(?i)(?:^|;)\s*(?:User\s+ID|UID)\s*=') {
+              throw "SQL username is missing."
+          }
 
-          $databaseKey = $keys |
-              Where-Object { $_ -match '^(?i:database|initial catalog)$' } |
-              Select-Object -First 1
-
-          if (-not $serverKey -or -not $databaseKey) {
-              throw "SQL Server or database setting is missing."
+          if ($connection -notmatch '(?i)(?:^|;)\s*(?:Password|Pwd)\s*=') {
+              throw "SQL password is missing."
           }
 
           $webConfigPath = "./publish/web.config"
@@ -211,6 +188,7 @@ jobs:
               throw "aspNetCore element not found in web.config."
           }
 
+          # Create environmentVariables if missing
           $envNode = $aspNetCore.SelectSingleNode("environmentVariables")
 
           if ($null -eq $envNode) {
@@ -218,6 +196,7 @@ jobs:
               $null = $aspNetCore.AppendChild($envNode)
           }
 
+          # Production environment variables
           $variables = @{
               "ASPNETCORE_ENVIRONMENT" = "Production"
               "ConnectionStrings__DefaultConnection" = $connection
@@ -237,6 +216,7 @@ jobs:
               $existing.SetAttribute("value", $variables[$key])
           }
 
+          # Save web.config
           $config.Save($webConfigPath)
 
           # Verify generated web.config
@@ -259,7 +239,7 @@ jobs:
           Write-Host "Production environment configured."
           Write-Host "Connection string injected and verified."
 
-      # 12. Deploy to Somee
+      # 12. Deploy published files to Somee
       - name: Deploy to Somee
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
