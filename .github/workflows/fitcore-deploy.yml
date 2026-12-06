@@ -27,7 +27,7 @@ jobs:
           dotnet-version: '8.0.x'
 
       # 3. Validate deployment secrets and SQL connection string
-      - name: Validate deployment secrets
+      - name: Validate deployment secrets and SQL connection
         shell: pwsh
         env:
           DB_CONNECTION: ${{ secrets.PRODUCTION_CONNECTION_STRING }}
@@ -46,7 +46,7 @@ jobs:
 
           foreach ($item in $required.GetEnumerator()) {
               if ([string]::IsNullOrWhiteSpace($item.Value)) {
-                  throw "$($item.Key) is missing in GitHub environment dev."
+                  throw "$($item.Key) is missing in GitHub Environment dev."
               }
 
               Write-Host "$($item.Key): Available"
@@ -56,39 +56,60 @@ jobs:
 
           # Reject invalid UserID keyword
           if ($connection -match '(?i)(^|;)\s*userid\s*=') {
-              throw "Invalid keyword UserID. Use User ID with a space."
-          }
-
-          # Require valid SQL username keyword
-          if ($connection -notmatch '(?i)(^|;)\s*(user\s+id|uid)\s*=') {
-              throw "Connection string must contain User ID or UID."
+              throw "Invalid keyword UserID. Use User ID or UID."
           }
 
           # Parse connection string
           $builder = [System.Data.Common.DbConnectionStringBuilder]::new()
           $builder.ConnectionString = $connection
 
-          if (-not $builder.ContainsKey("Data Source") -and
-              -not $builder.ContainsKey("Server")) {
-              throw "SQL Server name is missing."
+          # Read actual parsed keys
+          $keys = @($builder.Keys | ForEach-Object { [string]$_ })
+
+          Write-Host "Parsed connection string keys:"
+          $keys | ForEach-Object { Write-Host " - $_" }
+
+          # Find SQL Server key
+          $serverKey = $keys |
+              Where-Object { $_ -match '^(?i:server|data source|address|addr|network address)$' } |
+              Select-Object -First 1
+
+          # Find database key
+          $databaseKey = $keys |
+              Where-Object { $_ -match '^(?i:database|initial catalog)$' } |
+              Select-Object -First 1
+
+          # Find username key
+          $userKey = $keys |
+              Where-Object { $_ -match '^(?i:user id|uid)$' } |
+              Select-Object -First 1
+
+          if (-not $serverKey) {
+              throw "SQL Server name is missing. Parsed keys do not contain Server or Data Source."
           }
 
-          if (-not $builder.ContainsKey("Initial Catalog") -and
-              -not $builder.ContainsKey("Database")) {
+          if (-not $databaseKey) {
               throw "Database name is missing."
           }
 
-          $database = "Not specified"
-
-          if ($builder.ContainsKey("Initial Catalog")) {
-              $database = $builder["Initial Catalog"]
-          }
-          elseif ($builder.ContainsKey("Database")) {
-              $database = $builder["Database"]
+          if (-not $userKey) {
+              throw "SQL username is missing. Use User ID or UID."
           }
 
-          Write-Host "Connection string syntax: Valid"
-          Write-Host "Database: $database"
+          $server = [string]$builder[$serverKey]
+          $database = [string]$builder[$databaseKey]
+
+          if ([string]::IsNullOrWhiteSpace($server)) {
+              throw "SQL Server value is empty."
+          }
+
+          if ([string]::IsNullOrWhiteSpace($database)) {
+              throw "Database value is empty."
+          }
+
+          Write-Host "SQL Server configuration: Valid"
+          Write-Host "Database configuration: Valid"
+          Write-Host "Connection string validation passed."
 
       # 4. Restore API
       - name: Restore API
@@ -120,7 +141,7 @@ jobs:
       - name: Publish API
         run: dotnet publish backend/FitCore.API/FitCore.API.csproj -c Release --no-restore --output ./publish
 
-      # 10. Copy Angular build into API wwwroot
+      # 10. Copy Angular files
       - name: Copy Angular files
         shell: pwsh
         run: |
@@ -149,14 +170,31 @@ jobs:
         env:
           DB_CONNECTION: ${{ secrets.PRODUCTION_CONNECTION_STRING }}
         run: |
+          if ([string]::IsNullOrWhiteSpace($env:DB_CONNECTION)) {
+              throw "Production database connection string is empty."
+          }
+
           $connection = $env:DB_CONNECTION.Trim()
 
           if ($connection -match '(?i)(^|;)\s*userid\s*=') {
-              throw "Invalid UserID keyword found."
+              throw "Invalid UserID keyword found. Use User ID or UID."
           }
 
-          if ($connection -notmatch '(?i)(^|;)\s*(user\s+id|uid)\s*=') {
-              throw "Valid SQL User ID keyword is missing."
+          $builder = [System.Data.Common.DbConnectionStringBuilder]::new()
+          $builder.ConnectionString = $connection
+
+          $keys = @($builder.Keys | ForEach-Object { [string]$_ })
+
+          $serverKey = $keys |
+              Where-Object { $_ -match '^(?i:server|data source|address|addr|network address)$' } |
+              Select-Object -First 1
+
+          $databaseKey = $keys |
+              Where-Object { $_ -match '^(?i:database|initial catalog)$' } |
+              Select-Object -First 1
+
+          if (-not $serverKey -or -not $databaseKey) {
+              throw "SQL Server or database setting is missing."
           }
 
           $webConfigPath = "./publish/web.config"
@@ -170,7 +208,7 @@ jobs:
           $aspNetCore = $config.SelectSingleNode("//aspNetCore")
 
           if ($null -eq $aspNetCore) {
-              throw "aspNetCore element not found."
+              throw "aspNetCore element not found in web.config."
           }
 
           $envNode = $aspNetCore.SelectSingleNode("environmentVariables")
@@ -201,7 +239,7 @@ jobs:
 
           $config.Save($webConfigPath)
 
-          # Verify injected connection string
+          # Verify generated web.config
           [xml]$verify = Get-Content $webConfigPath -Raw
 
           $node = $verify.SelectSingleNode(
@@ -214,16 +252,12 @@ jobs:
 
           $savedConnection = $node.GetAttribute("value")
 
-          if ($savedConnection -match '(?i)(^|;)\s*userid\s*=') {
-              throw "Invalid UserID found in generated web.config."
-          }
-
           if ($savedConnection -ne $connection) {
               throw "Connection string verification failed."
           }
 
-          Write-Host "Production configuration injected successfully."
-          Write-Host "Connection string verified without displaying credentials."
+          Write-Host "Production environment configured."
+          Write-Host "Connection string injected and verified."
 
       # 12. Deploy to Somee
       - name: Deploy to Somee
