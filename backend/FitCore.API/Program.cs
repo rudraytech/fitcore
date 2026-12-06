@@ -59,13 +59,24 @@ builder.Services.AddSwaggerGen(options =>
 });
 
 // CORS
+//builder.Services.AddCors(options =>
+//{
+//    options.AddPolicy("FitCoreAngular", policy =>
+//    {
+//        policy.WithOrigins("http://localhost:4200")
+//              .AllowAnyHeader()
+//              .AllowAnyMethod();
+//    });
+//});
+
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("FitCoreAngular", policy =>
+    options.AddPolicy("AngularProduction", policy =>
     {
-        policy.WithOrigins("http://localhost:4200")
-              .AllowAnyHeader()
-              .AllowAnyMethod();
+        policy
+            .WithOrigins("https://fitcore.page.gd")
+            .AllowAnyHeader()
+            .AllowAnyMethod();
     });
 });
 
