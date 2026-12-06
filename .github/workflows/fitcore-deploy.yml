@@ -1,46 +1,31 @@
+      - name: Configure production settings
+        shell: pwsh
+        env:
+          DB_CONNECTION: ${{ secrets.PRODUCTION_CONNECTION_STRING }}
+        run: |
+          [xml]$config = Get-Content "./publish/web.config"
 
-name: Deploy FitCore API to Somee
+          $aspNetCore = $config.SelectSingleNode("//aspNetCore")
 
-on:
-  push:
-    branches:
-      - main
-  workflow_dispatch:
+          if ($null -eq $aspNetCore) {
+              throw "aspNetCore element not found in web.config"
+          }
 
-jobs:
-  deploy:
-    runs-on: windows-latest
+          $envNode = $aspNetCore.SelectSingleNode("environmentVariables")
 
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+          if ($null -eq $envNode) {
+              $envNode = $config.CreateElement("environmentVariables")
+              $null = $aspNetCore.AppendChild($envNode)
+          }
 
-      - name: Setup .NET 8
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '8.0.x'
+          foreach ($item in @(
+              @{ Name = "ASPNETCORE_ENVIRONMENT"; Value = "Production" },
+              @{ Name = "ConnectionStrings__DefaultConnection"; Value = $env:DB_CONNECTION }
+          )) {
+              $node = $config.CreateElement("environmentVariable")
+              $node.SetAttribute("name", $item.Name)
+              $node.SetAttribute("value", $item.Value)
+              $null = $envNode.AppendChild($node)
+          }
 
-      - name: Restore
-        run: dotnet restore backend/FitCore.API/FitCore.API.csproj
-
-      - name: Build
-        run: dotnet build backend/FitCore.API/FitCore.API.csproj --configuration Release --no-restore
-
-      - name: Publish
-        run: >
-          dotnet publish backend/FitCore.API/FitCore.API.csproj
-          --configuration Release
-          --output ./publish
-          --self-contained false
-
-      - name: Deploy to Somee
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.SOMEE_FTP_SERVER }}
-          username: ${{ secrets.SOMEE_FTP_USERNAME }}
-          password: ${{ secrets.SOMEE_FTP_PASSWORD }}
-          protocol: ftp
-          port: 21
-          local-dir: ./publish/
-          server-dir: ${{ secrets.SOMEE_FTP_PATH }}
-          dangerous-clean-slate: false
+          $config.Save("./publish/web.config")
