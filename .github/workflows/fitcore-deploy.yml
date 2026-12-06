@@ -1,97 +1,46 @@
 
-name: FitCore - MonsterASP Deployment
+name: Deploy FitCore API to Somee
 
 on:
   push:
     branches:
-      - dev
+      - main
   workflow_dispatch:
 
-permissions:
-  contents: read
-
 jobs:
-  build:
+  deploy:
     runs-on: windows-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup .NET
+      - name: Setup .NET 8
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
 
-      - name: Restore API
+      - name: Restore
+        run: dotnet restore backend/FitCore.API/FitCore.API.csproj
+
+      - name: Build
+        run: dotnet build backend/FitCore.API/FitCore.API.csproj --configuration Release --no-restore
+
+      - name: Publish
         run: >
-          dotnet restore
-          backend/FitCore.API/FitCore.API.csproj
-          -r win-x86
-
-      - name: Build API
-        run: >
-          dotnet build
-          backend/FitCore.API/FitCore.API.csproj
-          -c Release
-          -r win-x86
-          --no-restore
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: frontend/FitCore.Web/package-lock.json
-
-      - name: Install Angular packages
-        working-directory: frontend/FitCore.Web
-        run: npm ci
-
-      - name: Build Angular
-        working-directory: frontend/FitCore.Web
-        run: npm run build -- --configuration production
-
-      - name: Publish API
-        run: >
-          dotnet publish
-          backend/FitCore.API/FitCore.API.csproj
-          -c Release
-          -r win-x86
+          dotnet publish backend/FitCore.API/FitCore.API.csproj
+          --configuration Release
+          --output ./publish
           --self-contained false
-          --no-restore
-          -o ./publish
 
-      - name: Copy Angular files
-        shell: pwsh
-        run: |
-          $index = Get-ChildItem `
-            "frontend/FitCore.Web/dist" `
-            -Filter index.html `
-            -File `
-            -Recurse |
-            Select-Object -First 1
-
-          if (-not $index) {
-            throw "Angular index.html not found. Check angular.json."
-          }
-
-          $output = $index.Directory.FullName
-
-          New-Item -ItemType Directory `
-            -Path "./publish/wwwroot" -Force | Out-Null
-
-          Copy-Item "$output/*" `
-            "./publish/wwwroot/" `
-            -Recurse -Force
-
-      - name: Deploy to MonsterASP.NET
-        uses: rasmusbuchholdt/simply-web-deploy@2.1.0
+      - name: Deploy to Somee
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
-          website-name: ${{ secrets.WEBSITE_NAME }}
-          server-computer-name: ${{ secrets.SERVER_COMPUTER_NAME }}
-          server-username: ${{ secrets.SERVER_USERNAME }}
-          server-password: ${{ secrets.SERVER_PASSWORD }}
-
-    environment:
-      name: dev
+          server: ${{ secrets.SOMEE_FTP_SERVER }}
+          username: ${{ secrets.SOMEE_FTP_USERNAME }}
+          password: ${{ secrets.SOMEE_FTP_PASSWORD }}
+          protocol: ftp
+          port: 21
+          local-dir: ./publish/
+          server-dir: ${{ secrets.SOMEE_FTP_PATH }}
+          dangerous-clean-slate: false
