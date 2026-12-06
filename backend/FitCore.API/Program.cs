@@ -2,6 +2,7 @@ using FitCore.Application;
 using FitCore.Infrastructure;
 using FitCore.Infrastructure.Identity;
 using FitCore.Infrastructure.Persistence.Context;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Logging;
 using Microsoft.OpenApi.Models;
 
@@ -73,13 +74,43 @@ var app = builder.Build();
 // Seed Identity roles and SuperAdmin
 await IdentitySeeder.SeedRolesAsync(app.Services);
 
+using var scope = app.Services.CreateScope();
+
+var db = scope.ServiceProvider
+    .GetRequiredService<FitCoreDbContext>();
+
+var connection = db.Database.GetDbConnection();
+
+Console.WriteLine($"FITCORE SERVER: {connection.DataSource}");
+Console.WriteLine($"FITCORE DATABASE: {connection.Database}");
+
+await db.Database.OpenConnectionAsync();
+
+using var command = connection.CreateCommand();
+command.CommandText = @"
+    SELECT
+        DB_NAME() AS DatabaseName,
+        OBJECT_ID('dbo.FitCoreRoles', 'U') AS RolesTableId";
+
+using var reader = await command.ExecuteReaderAsync();
+
+if (await reader.ReadAsync())
+{
+    Console.WriteLine($"CONNECTED DATABASE: {reader["DatabaseName"]}");
+    Console.WriteLine($"ROLES TABLE ID: {reader["RolesTableId"]}");
+}
+
+await db.Database.CloseConnectionAsync();
+
+await IdentitySeeder.SeedRolesAsync(scope.ServiceProvider);
+
 await IdentitySeeder.SeedSuperAdminAsync(
     app.Services,
     app.Configuration);
 
-using (var scope = app.Services.CreateScope())
+using (var scopee = app.Services.CreateScope())
 {
-    var db = scope.ServiceProvider.GetRequiredService<FitCoreDbContext>();
+    var dbb = scopee.ServiceProvider.GetRequiredService<FitCoreDbContext>();
     await PermissionSeeder.SeedAsync(db);
 }
 
