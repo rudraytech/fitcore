@@ -71,7 +71,7 @@ builder.Services.AddSwaggerGen(options =>
 
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("AngularProduction", policy =>
+    options.AddPolicy("FitCoreAngular", policy =>
     {
         policy
             .WithOrigins("https://fitcore.page.gd")
