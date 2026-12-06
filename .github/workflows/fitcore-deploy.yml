@@ -17,7 +17,8 @@ jobs:
     environment: dev
 
     steps:
-      # 1. Checkout
+
+      # 1. Checkout source code
       - name: Checkout source code
         uses: actions/checkout@v4
 
@@ -27,7 +28,7 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
-      # 3. Validate secrets
+      # 3. Validate deployment secrets
       - name: Validate deployment settings
         shell: pwsh
         env:
@@ -36,23 +37,31 @@ jobs:
           FTP_USERNAME: ${{ secrets.SOMEE_FTP_USERNAME }}
           FTP_PASSWORD: ${{ secrets.SOMEE_FTP_PASSWORD }}
           FTP_PATH: ${{ secrets.SOMEE_FTP_PATH }}
+          SUPERADMIN_EMAIL: ${{ secrets.SUPERADMIN_EMAIL }}
+          SUPERADMIN_PASSWORD: ${{ secrets.SUPERADMIN_PASSWORD }}
         run: |
-          if ([string]::IsNullOrWhiteSpace($env:DB_CONNECTION)) {
-            throw "PRODUCTION_CONNECTION_STRING is missing."
+
+          $requiredSecrets = @{
+            PRODUCTION_CONNECTION_STRING = $env:DB_CONNECTION
+            SOMEE_FTP_SERVER = $env:FTP_SERVER
+            SOMEE_FTP_USERNAME = $env:FTP_USERNAME
+            SOMEE_FTP_PASSWORD = $env:FTP_PASSWORD
+            SOMEE_FTP_PATH = $env:FTP_PATH
+            SUPERADMIN_EMAIL = $env:SUPERADMIN_EMAIL
+            SUPERADMIN_PASSWORD = $env:SUPERADMIN_PASSWORD
           }
 
-          if ([string]::IsNullOrWhiteSpace($env:FTP_SERVER) -or
-              [string]::IsNullOrWhiteSpace($env:FTP_USERNAME) -or
-              [string]::IsNullOrWhiteSpace($env:FTP_PASSWORD) -or
-              [string]::IsNullOrWhiteSpace($env:FTP_PATH)) {
-            throw "One or more Somee FTP secrets are missing."
+          foreach ($secret in $requiredSecrets.GetEnumerator()) {
+            if ([string]::IsNullOrWhiteSpace($secret.Value)) {
+              throw "$($secret.Key) GitHub Environment secret is missing."
+            }
           }
 
           if ($env:DB_CONNECTION -match 'UserID\s*=') {
             throw "Use 'User ID' or 'UID', not 'UserID'."
           }
 
-          Write-Host "Deployment settings validated."
+          Write-Host "All deployment secrets validated."
 
       # 4. Restore API
       - name: Restore API
@@ -66,12 +75,15 @@ jobs:
       - name: Publish API
         run: dotnet publish backend/FitCore.API/FitCore.API.csproj --configuration Release --no-build --output ./publish
 
-      # 7. Configure Somee web.config
+      # 7. Configure Somee production settings
       - name: Configure production settings
         shell: pwsh
         env:
           DB_CONNECTION: ${{ secrets.PRODUCTION_CONNECTION_STRING }}
+          SUPERADMIN_EMAIL: ${{ secrets.SUPERADMIN_EMAIL }}
+          SUPERADMIN_PASSWORD: ${{ secrets.SUPERADMIN_PASSWORD }}
         run: |
+
           $webConfig = "./publish/web.config"
 
           if (!(Test-Path $webConfig)) {
@@ -86,9 +98,11 @@ jobs:
             throw "aspNetCore element not found in web.config."
           }
 
+          # Enable startup logging
           $aspNetCore.SetAttribute("stdoutLogEnabled", "true")
           $aspNetCore.SetAttribute("stdoutLogFile", ".\logs\stdout")
 
+          # Get or create environmentVariables
           $environmentVariables = $aspNetCore.SelectSingleNode("environmentVariables")
 
           if ($null -eq $environmentVariables) {
@@ -96,37 +110,59 @@ jobs:
             [void]$aspNetCore.AppendChild($environmentVariables)
           }
 
-          foreach ($name in @(
-            "ASPNETCORE_ENVIRONMENT",
-            "ConnectionStrings__DefaultConnection"
-          )) {
-            $existing = $environmentVariables.SelectSingleNode("environmentVariable[@name='$name']")
+          # Production configuration
+          $settings = @(
+            @{
+              Name = "ASPNETCORE_ENVIRONMENT"
+              Value = "Production"
+            },
+            @{
+              Name = "ConnectionStrings__DefaultConnection"
+              Value = $env:DB_CONNECTION
+            },
+            @{
+              Name = "SuperAdmin__Email"
+              Value = $env:SUPERADMIN_EMAIL
+            },
+            @{
+              Name = "SuperAdmin__Password"
+              Value = $env:SUPERADMIN_PASSWORD
+            }
+          )
+
+          foreach ($setting in $settings) {
+
+            $name = $setting.Name
+
+            $existing = $environmentVariables.SelectSingleNode(
+              "environmentVariable[@name='$name']"
+            )
+
             if ($null -ne $existing) {
               [void]$environmentVariables.RemoveChild($existing)
             }
+
+            $element = $xml.CreateElement("environmentVariable")
+            $element.SetAttribute("name", $setting.Name)
+            $element.SetAttribute("value", $setting.Value)
+
+            [void]$environmentVariables.AppendChild($element)
           }
 
-          $env1 = $xml.CreateElement("environmentVariable")
-          $env1.SetAttribute("name", "ASPNETCORE_ENVIRONMENT")
-          $env1.SetAttribute("value", "Production")
-          [void]$environmentVariables.AppendChild($env1)
-
-          $env2 = $xml.CreateElement("environmentVariable")
-          $env2.SetAttribute("name", "ConnectionStrings__DefaultConnection")
-          $env2.SetAttribute("value", $env:DB_CONNECTION)
-          [void]$environmentVariables.AppendChild($env2)
-
+          # Save web.config
           $xml.Save($webConfig)
 
+          # Create stdout logging folder
           New-Item -ItemType Directory -Force -Path "./publish/logs" | Out-Null
           New-Item -ItemType File -Force -Path "./publish/logs/.keep" | Out-Null
 
-          Write-Host "Production configuration completed."
+          Write-Host "Production web.config configured successfully."
 
-      # 8. Verify API publish output
+      # 8. Verify published API files
       - name: Verify published API
         shell: pwsh
         run: |
+
           $requiredFiles = @(
             "./publish/web.config",
             "./publish/FitCore.API.dll",
@@ -140,6 +176,7 @@ jobs:
           }
 
           Write-Host "API publish files verified."
+
           Get-ChildItem ./publish -Name
 
       # 9. Deploy API to Somee
