@@ -1,3 +1,4 @@
+
 name: FitCore - Deploy to Somee
 
 on:
@@ -15,17 +16,17 @@ jobs:
     environment: dev
 
     steps:
-      # Checkout source code
+      # 1. Checkout
       - name: Checkout
         uses: actions/checkout@v4
 
-      # Setup .NET 8
+      # 2. Setup .NET
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
 
-      # Validate GitHub environment secrets and SQL connection string
+      # 3. Validate deployment secrets and SQL connection string
       - name: Validate deployment secrets
         shell: pwsh
         env:
@@ -53,38 +54,51 @@ jobs:
 
           $connection = $env:DB_CONNECTION.Trim()
 
-          # Reject the invalid Microsoft.Data.SqlClient keyword
+          # Reject invalid UserID keyword
           if ($connection -match '(?i)(^|;)\s*userid\s*=') {
-              throw "Invalid SQL keyword 'UserID'. Use 'User ID' with a space."
+              throw "Invalid keyword UserID. Use User ID with a space."
           }
 
-          # Require a supported SQL username keyword
+          # Require valid SQL username keyword
           if ($connection -notmatch '(?i)(^|;)\s*(user\s+id|uid)\s*=') {
-              throw "SQL connection string must contain 'User ID' or 'UID'."
+              throw "Connection string must contain User ID or UID."
           }
 
-          # Reject accidental nested environment variable configuration
-          if ($connection -match '(?i)ConnectionStrings__DefaultConnection\s*=') {
-              throw "Secret must contain only the raw SQL connection string."
-          }
-
-          # Parse connection string structure
+          # Parse connection string
           $builder = [System.Data.Common.DbConnectionStringBuilder]::new()
           $builder.ConnectionString = $connection
 
-          Write-Host "Connection string syntax: Valid"
-          Write-Host "Database: $($builder['Initial Catalog'] ?? $builder['Database'])"
-          Write-Host "Connection string length: $($connection.Length)"
+          if (-not $builder.ContainsKey("Data Source") -and
+              -not $builder.ContainsKey("Server")) {
+              throw "SQL Server name is missing."
+          }
 
-      # Restore API
+          if (-not $builder.ContainsKey("Initial Catalog") -and
+              -not $builder.ContainsKey("Database")) {
+              throw "Database name is missing."
+          }
+
+          $database = "Not specified"
+
+          if ($builder.ContainsKey("Initial Catalog")) {
+              $database = $builder["Initial Catalog"]
+          }
+          elseif ($builder.ContainsKey("Database")) {
+              $database = $builder["Database"]
+          }
+
+          Write-Host "Connection string syntax: Valid"
+          Write-Host "Database: $database"
+
+      # 4. Restore API
       - name: Restore API
         run: dotnet restore backend/FitCore.API/FitCore.API.csproj
 
-      # Build API
+      # 5. Build API
       - name: Build API
         run: dotnet build backend/FitCore.API/FitCore.API.csproj -c Release --no-restore
 
-      # Setup Node
+      # 6. Setup Node
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -92,21 +106,21 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/FitCore.Web/package-lock.json
 
-      # Install Angular packages
+      # 7. Install Angular dependencies
       - name: Install Angular packages
         working-directory: frontend/FitCore.Web
         run: npm ci
 
-      # Build Angular
+      # 8. Build Angular
       - name: Build Angular
         working-directory: frontend/FitCore.Web
         run: npm run build -- --configuration production
 
-      # Publish API
+      # 9. Publish API
       - name: Publish API
         run: dotnet publish backend/FitCore.API/FitCore.API.csproj -c Release --no-restore --output ./publish
 
-      # Copy Angular build into API wwwroot
+      # 10. Copy Angular build into API wwwroot
       - name: Copy Angular files
         shell: pwsh
         run: |
@@ -114,49 +128,49 @@ jobs:
               Select-Object -First 1
 
           if (-not $index) {
-              throw "Angular index.html not found. Check Angular build output."
+              throw "Angular index.html not found."
           }
 
           $output = $index.Directory.FullName
-
-          Write-Host "Angular output: $output"
 
           New-Item -ItemType Directory -Path "./publish/wwwroot" -Force | Out-Null
 
           Copy-Item "$output/*" "./publish/wwwroot/" -Recurse -Force
 
           if (-not (Test-Path "./publish/wwwroot/index.html")) {
-              throw "Angular index.html was not copied to publish/wwwroot."
+              throw "Angular index.html was not copied."
           }
 
           Write-Host "Angular files copied successfully."
 
-      # Inject production settings into web.config
+      # 11. Inject production configuration
       - name: Configure production settings
         shell: pwsh
         env:
           DB_CONNECTION: ${{ secrets.PRODUCTION_CONNECTION_STRING }}
         run: |
-          if ([string]::IsNullOrWhiteSpace($env:DB_CONNECTION)) {
-              throw "PRODUCTION_CONNECTION_STRING is missing."
-          }
-
           $connection = $env:DB_CONNECTION.Trim()
 
           if ($connection -match '(?i)(^|;)\s*userid\s*=') {
-              throw "Invalid UserID keyword detected."
+              throw "Invalid UserID keyword found."
           }
 
           if ($connection -notmatch '(?i)(^|;)\s*(user\s+id|uid)\s*=') {
-              throw "Missing valid SQL User ID keyword."
+              throw "Valid SQL User ID keyword is missing."
           }
 
-          [xml]$config = Get-Content "./publish/web.config" -Raw
+          $webConfigPath = "./publish/web.config"
+
+          if (-not (Test-Path $webConfigPath)) {
+              throw "Published web.config was not found."
+          }
+
+          [xml]$config = Get-Content $webConfigPath -Raw
 
           $aspNetCore = $config.SelectSingleNode("//aspNetCore")
 
           if ($null -eq $aspNetCore) {
-              throw "aspNetCore element not found in web.config."
+              throw "aspNetCore element not found."
           }
 
           $envNode = $aspNetCore.SelectSingleNode("environmentVariables")
@@ -172,7 +186,9 @@ jobs:
           }
 
           foreach ($key in $variables.Keys) {
-              $existing = $envNode.SelectSingleNode("environmentVariable[@name='$key']")
+              $existing = $envNode.SelectSingleNode(
+                  "environmentVariable[@name='$key']"
+              )
 
               if ($null -eq $existing) {
                   $existing = $config.CreateElement("environmentVariable")
@@ -183,27 +199,33 @@ jobs:
               $existing.SetAttribute("value", $variables[$key])
           }
 
-          $config.Save("./publish/web.config")
+          $config.Save($webConfigPath)
 
-          # Verify the generated configuration without exposing credentials
-          [xml]$verify = Get-Content "./publish/web.config" -Raw
+          # Verify injected connection string
+          [xml]$verify = Get-Content $webConfigPath -Raw
 
-          $savedConnection = $verify.SelectSingleNode(
+          $node = $verify.SelectSingleNode(
               "//environmentVariable[@name='ConnectionStrings__DefaultConnection']"
-          ).GetAttribute("value")
+          )
+
+          if ($null -eq $node) {
+              throw "Connection string environment variable is missing."
+          }
+
+          $savedConnection = $node.GetAttribute("value")
 
           if ($savedConnection -match '(?i)(^|;)\s*userid\s*=') {
               throw "Invalid UserID found in generated web.config."
           }
 
           if ($savedConnection -ne $connection) {
-              throw "Connection string injection verification failed."
+              throw "Connection string verification failed."
           }
 
-          Write-Host "Production environment configured successfully."
-          Write-Host "Connection string injected and verified."
+          Write-Host "Production configuration injected successfully."
+          Write-Host "Connection string verified without displaying credentials."
 
-      # Deploy to Somee
+      # 12. Deploy to Somee
       - name: Deploy to Somee
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
@@ -215,4 +237,3 @@ jobs:
           local-dir: ./publish/
           server-dir: ${{ secrets.SOMEE_FTP_PATH }}
           dangerous-clean-slate: false
-```
