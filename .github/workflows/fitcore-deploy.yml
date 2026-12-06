@@ -16,18 +16,58 @@ jobs:
     environment: dev
 
     steps:
+      # Checkout source code
       - name: Checkout
         uses: actions/checkout@v4
 
-      # Setup .NET
+      # Setup .NET 8
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
 
+      # Verify GitHub environment secrets
+      - name: Verify deployment secrets
+        shell: pwsh
+        env:
+          DB_CONNECTION: ${{ secrets.PRODUCTION_CONNECTION_STRING }}
+          FTP_SERVER: ${{ secrets.SOMEE_FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.SOMEE_FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.SOMEE_FTP_PASSWORD }}
+          FTP_PATH: ${{ secrets.SOMEE_FTP_PATH }}
+        run: |
+          $required = @{
+              "PRODUCTION_CONNECTION_STRING" = $env:DB_CONNECTION
+              "SOMEE_FTP_SERVER" = $env:FTP_SERVER
+              "SOMEE_FTP_USERNAME" = $env:FTP_USERNAME
+              "SOMEE_FTP_PASSWORD" = $env:FTP_PASSWORD
+              "SOMEE_FTP_PATH" = $env:FTP_PATH
+          }
+
+          foreach ($item in $required.GetEnumerator()) {
+              if ([string]::IsNullOrWhiteSpace($item.Value)) {
+                  throw "$($item.Key) secret is missing or empty in GitHub environment dev."
+              }
+              Write-Host "$($item.Key): Available"
+          }
+
+          $connection = $env:DB_CONNECTION.Trim()
+
+          if ($connection -match '^\s*ConnectionStrings__DefaultConnection\s*=') {
+              throw "PRODUCTION_CONNECTION_STRING must contain only the raw connection string."
+          }
+
+          $builder = [System.Data.Common.DbConnectionStringBuilder]::new()
+          $builder.ConnectionString = $connection
+
+          Write-Host "Connection string format: Valid"
+          Write-Host "Connection string length: $($connection.Length)"
+
+      # Restore API
       - name: Restore API
         run: dotnet restore backend/FitCore.API/FitCore.API.csproj
 
+      # Build API and referenced projects
       - name: Build API
         run: dotnet build backend/FitCore.API/FitCore.API.csproj -c Release --no-restore
 
@@ -39,10 +79,12 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/FitCore.Web/package-lock.json
 
+      # Install Angular dependencies
       - name: Install Angular packages
         working-directory: frontend/FitCore.Web
         run: npm ci
 
+      # Build Angular
       - name: Build Angular
         working-directory: frontend/FitCore.Web
         run: npm run build -- --configuration production
@@ -51,23 +93,32 @@ jobs:
       - name: Publish API
         run: dotnet publish backend/FitCore.API/FitCore.API.csproj -c Release --no-restore --output ./publish
 
-      # Copy Angular into API wwwroot
+      # Copy Angular build into API wwwroot
       - name: Copy Angular files
         shell: pwsh
         run: |
-          $index = Get-ChildItem "frontend/FitCore.Web/dist" -Filter index.html -File -Recurse | Select-Object -First 1
+          $index = Get-ChildItem "frontend/FitCore.Web/dist" -Filter index.html -File -Recurse |
+              Select-Object -First 1
 
           if (-not $index) {
-              throw "Angular index.html not found."
+              throw "Angular index.html not found. Check Angular build output."
           }
 
           $output = $index.Directory.FullName
+
+          Write-Host "Angular output: $output"
 
           New-Item -ItemType Directory -Path "./publish/wwwroot" -Force | Out-Null
 
           Copy-Item "$output/*" "./publish/wwwroot/" -Recurse -Force
 
-      # Inject production connection string
+          if (-not (Test-Path "./publish/wwwroot/index.html")) {
+              throw "Angular index.html was not copied to publish/wwwroot."
+          }
+
+          Write-Host "Angular files copied successfully."
+
+      # Inject production settings into web.config
       - name: Configure production settings
         shell: pwsh
         env:
@@ -77,7 +128,9 @@ jobs:
               throw "PRODUCTION_CONNECTION_STRING secret is missing."
           }
 
-          [xml]$config = Get-Content "./publish/web.config"
+          $connection = $env:DB_CONNECTION.Trim()
+
+          [xml]$config = Get-Content "./publish/web.config" -Raw
 
           $aspNetCore = $config.SelectSingleNode("//aspNetCore")
 
@@ -94,7 +147,7 @@ jobs:
 
           $variables = @{
               "ASPNETCORE_ENVIRONMENT" = "Production"
-              "ConnectionStrings__DefaultConnection" = $env:DB_CONNECTION
+              "ConnectionStrings__DefaultConnection" = $connection
           }
 
           foreach ($key in $variables.Keys) {
@@ -110,6 +163,8 @@ jobs:
           }
 
           $config.Save("./publish/web.config")
+
+          Write-Host "Production settings injected successfully."
 
       # Deploy to Somee
       - name: Deploy to Somee
