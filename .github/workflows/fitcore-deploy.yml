@@ -40,7 +40,6 @@ jobs:
           SUPERADMIN_EMAIL: ${{ secrets.SUPERADMIN_EMAIL }}
           SUPERADMIN_PASSWORD: ${{ secrets.SUPERADMIN_PASSWORD }}
         run: |
-
           $requiredSecrets = @{
             PRODUCTION_CONNECTION_STRING = $env:DB_CONNECTION
             SOMEE_FTP_SERVER = $env:FTP_SERVER
@@ -83,7 +82,6 @@ jobs:
           SUPERADMIN_EMAIL: ${{ secrets.SUPERADMIN_EMAIL }}
           SUPERADMIN_PASSWORD: ${{ secrets.SUPERADMIN_PASSWORD }}
         run: |
-
           $webConfig = "./publish/web.config"
 
           if (!(Test-Path $webConfig)) {
@@ -130,8 +128,22 @@ jobs:
             }
           )
 
-          foreach ($setting in $settings) {
+          # Remove old names if they exist
+          foreach ($oldName in @(
+            "SuperAdmin__Email",
+            "SuperAdmin__Password"
+          )) {
+            $oldItem = $environmentVariables.SelectSingleNode(
+              "environmentVariable[@name='$oldName']"
+            )
 
+            if ($null -ne $oldItem) {
+              [void]$environmentVariables.RemoveChild($oldItem)
+            }
+          }
+
+          # Write environment variables
+          foreach ($setting in $settings) {
             $name = $setting.Name
 
             $existing = $environmentVariables.SelectSingleNode(
@@ -152,12 +164,22 @@ jobs:
           # Save web.config
           $xml.Save($webConfig)
 
-                    [xml]$checkXml = Get-Content $webConfig
-          $checkEnv = $checkXml.SelectSingleNode("//aspNetCore/environmentVariables")
+          # Verify saved configuration without displaying secret values
+          [xml]$checkXml = Get-Content $webConfig
+
+          $checkEnv = $checkXml.SelectSingleNode(
+            "//aspNetCore/environmentVariables"
+          )
+
+          if ($null -eq $checkEnv) {
+            throw "Environment variables were not found in web.config."
+          }
 
           foreach ($name in @(
-            "SuperAdmin__Email",
-            "SuperAdmin__Password"
+            "ASPNETCORE_ENVIRONMENT",
+            "ConnectionStrings__DefaultConnection",
+            "BootstrapSuperAdmin__Email",
+            "BootstrapSuperAdmin__Password"
           )) {
             $item = $checkEnv.SelectSingleNode(
               "environmentVariable[@name='$name']"
@@ -181,7 +203,6 @@ jobs:
       - name: Verify published API
         shell: pwsh
         run: |
-
           $requiredFiles = @(
             "./publish/web.config",
             "./publish/FitCore.API.dll",
@@ -195,10 +216,9 @@ jobs:
           }
 
           Write-Host "API publish files verified."
-
           Get-ChildItem ./publish -Name
 
-      # 9. Deploy API to Somee
+      # 9. Deploy API to Somee FTP
       - name: Deploy API to Somee FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
