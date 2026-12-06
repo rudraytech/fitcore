@@ -84,11 +84,11 @@ using (var scope = app.Services.CreateScope())
 }
 
 // Development Swagger
-if (app.Environment.IsDevelopment())
-{
+//if (app.Environment.IsDevelopment())
+//{
     app.UseSwagger();
     app.UseSwaggerUI();
-}
+//}
 
 app.UseHttpsRedirection();
 
