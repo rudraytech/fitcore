@@ -1,5 +1,5 @@
 
-name: FitCore - Deploy to Somee
+name: FitCore API - Deploy to Somee
 
 on:
   push:
@@ -12,14 +12,13 @@ permissions:
 
 jobs:
   build:
-    name: Build and Deploy FitCore
+    name: Build and Deploy FitCore API
     runs-on: windows-latest
     environment: dev
 
     steps:
-
-      # 1. Checkout source code
-      - name: Checkout
+      # 1. Checkout
+      - name: Checkout source code
         uses: actions/checkout@v4
 
       # 2. Setup .NET 8
@@ -28,8 +27,8 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
-      # 3. Validate deployment secrets and SQL connection
-      - name: Validate deployment secrets and SQL connection
+      # 3. Validate secrets
+      - name: Validate deployment settings
         shell: pwsh
         env:
           DB_CONNECTION: ${{ secrets.PRODUCTION_CONNECTION_STRING }}
@@ -38,261 +37,119 @@ jobs:
           FTP_PASSWORD: ${{ secrets.SOMEE_FTP_PASSWORD }}
           FTP_PATH: ${{ secrets.SOMEE_FTP_PATH }}
         run: |
-          $required = @{
-              "PRODUCTION_CONNECTION_STRING" = $env:DB_CONNECTION
-              "SOMEE_FTP_SERVER" = $env:FTP_SERVER
-              "SOMEE_FTP_USERNAME" = $env:FTP_USERNAME
-              "SOMEE_FTP_PASSWORD" = $env:FTP_PASSWORD
-              "SOMEE_FTP_PATH" = $env:FTP_PATH
+          if ([string]::IsNullOrWhiteSpace($env:DB_CONNECTION)) {
+            throw "PRODUCTION_CONNECTION_STRING is missing."
           }
 
-          foreach ($item in $required.GetEnumerator()) {
-              if ([string]::IsNullOrWhiteSpace($item.Value)) {
-                  throw "$($item.Key) is missing in GitHub Environment dev."
-              }
-
-              Write-Host "$($item.Key): Available"
+          if ([string]::IsNullOrWhiteSpace($env:FTP_SERVER) -or
+              [string]::IsNullOrWhiteSpace($env:FTP_USERNAME) -or
+              [string]::IsNullOrWhiteSpace($env:FTP_PASSWORD) -or
+              [string]::IsNullOrWhiteSpace($env:FTP_PATH)) {
+            throw "One or more Somee FTP secrets are missing."
           }
 
-          $connection = $env:DB_CONNECTION.Trim()
-
-          if ($connection -notmatch '(?i)(?:^|;)\s*(?:Server|Data Source|Address|Addr|Network Address)\s*=') {
-              throw "SQL Server setting is missing."
+          if ($env:DB_CONNECTION -match 'UserID\s*=') {
+            throw "Use 'User ID' or 'UID', not 'UserID'."
           }
 
-          if ($connection -notmatch '(?i)(?:^|;)\s*(?:Database|Initial Catalog)\s*=') {
-              throw "Database setting is missing."
-          }
+          Write-Host "Deployment settings validated."
 
-          if ($connection -match '(?i)(?:^|;)\s*UserID\s*=') {
-              throw "Invalid UserID keyword. Use User ID or UID."
-          }
-
-          if ($connection -notmatch '(?i)(?:^|;)\s*(?:User\s+ID|UID)\s*=') {
-              throw "SQL username is missing."
-          }
-
-          if ($connection -notmatch '(?i)(?:^|;)\s*(?:Password|Pwd)\s*=') {
-              throw "SQL password is missing."
-          }
-
-          Write-Host "SQL connection string validation passed."
-
-      # 4. Restore API dependencies
+      # 4. Restore API
       - name: Restore API
         run: dotnet restore backend/FitCore.API/FitCore.API.csproj
 
       # 5. Build API
       - name: Build API
-        run: dotnet build backend/FitCore.API/FitCore.API.csproj -c Release --no-restore
+        run: dotnet build backend/FitCore.API/FitCore.API.csproj --configuration Release --no-restore
 
-      # 6. Setup Node.js
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: frontend/FitCore.Web/package-lock.json
-
-      # 7. Install Angular dependencies
-      - name: Install Angular packages
-        working-directory: frontend/FitCore.Web
-        run: npm ci
-
-      # 8. Build Angular production
-      - name: Build Angular
-        working-directory: frontend/FitCore.Web
-        run: npm run build -- --configuration production
-
-      # 9. Publish ASP.NET Core API
+      # 6. Publish API
       - name: Publish API
-        run: dotnet publish backend/FitCore.API/FitCore.API.csproj -c Release --no-restore --output ./publish
+        run: dotnet publish backend/FitCore.API/FitCore.API.csproj --configuration Release --no-build --output ./publish
 
-      # 10. Create logs directory and placeholder
-      - name: Create application logs directory
-        shell: pwsh
-        run: |
-          $logDirectory = "./publish/logs"
-
-          New-Item -ItemType Directory -Path $logDirectory -Force | Out-Null
-
-          Set-Content -Path "$logDirectory/.keep" -Value "FitCore logs directory"
-
-          if (-not (Test-Path "$logDirectory/.keep")) {
-              throw "Could not create logs directory."
-          }
-
-          Write-Host "Logs directory created."
-          Get-ChildItem $logDirectory
-
-      # 11. Copy Angular build into API wwwroot
-      - name: Copy Angular files
-        shell: pwsh
-        run: |
-          $index = Get-ChildItem "frontend/FitCore.Web/dist" -Filter index.html -File -Recurse |
-              Select-Object -First 1
-
-          if (-not $index) {
-              throw "Angular index.html not found."
-          }
-
-          $output = $index.Directory.FullName
-
-          New-Item -ItemType Directory -Path "./publish/wwwroot" -Force | Out-Null
-
-          Copy-Item "$output/*" "./publish/wwwroot/" -Recurse -Force
-
-          if (-not (Test-Path "./publish/wwwroot/index.html")) {
-              throw "Angular index.html was not copied."
-          }
-
-          Write-Host "Angular files copied successfully."
-
-      # 12. Configure production settings and stdout logging
-      - name: Configure production settings and logging
+      # 7. Configure Somee web.config
+      - name: Configure production settings
         shell: pwsh
         env:
           DB_CONNECTION: ${{ secrets.PRODUCTION_CONNECTION_STRING }}
         run: |
-          $connection = $env:DB_CONNECTION
+          $webConfig = "./publish/web.config"
 
-          if ([string]::IsNullOrWhiteSpace($connection)) {
-              throw "Production database connection string is empty."
+          if (!(Test-Path $webConfig)) {
+            throw "Published web.config was not found."
           }
 
-          $connection = $connection.Trim()
+          [xml]$xml = Get-Content $webConfig
 
-          if ($connection -notmatch '(?i)(?:^|;)\s*(?:Server|Data Source|Address|Addr|Network Address)\s*=') {
-              throw "SQL Server setting is missing."
-          }
-
-          if ($connection -notmatch '(?i)(?:^|;)\s*(?:Database|Initial Catalog)\s*=') {
-              throw "Database setting is missing."
-          }
-
-          if ($connection -match '(?i)(?:^|;)\s*UserID\s*=') {
-              throw "Invalid UserID keyword found. Use User ID or UID."
-          }
-
-          if ($connection -notmatch '(?i)(?:^|;)\s*(?:User\s+ID|UID)\s*=') {
-              throw "SQL username is missing."
-          }
-
-          if ($connection -notmatch '(?i)(?:^|;)\s*(?:Password|Pwd)\s*=') {
-              throw "SQL password is missing."
-          }
-
-          $webConfigPath = "./publish/web.config"
-
-          if (-not (Test-Path $webConfigPath)) {
-              throw "Published web.config was not found."
-          }
-
-          [xml]$config = Get-Content $webConfigPath -Raw
-
-          $aspNetCore = $config.SelectSingleNode("//aspNetCore")
+          $aspNetCore = $xml.SelectSingleNode("//aspNetCore")
 
           if ($null -eq $aspNetCore) {
-              throw "aspNetCore element not found in web.config."
+            throw "aspNetCore element not found in web.config."
           }
 
-          # Enable IIS stdout logging
           $aspNetCore.SetAttribute("stdoutLogEnabled", "true")
           $aspNetCore.SetAttribute("stdoutLogFile", ".\logs\stdout")
 
-          # Create environmentVariables if missing
-          $envNode = $aspNetCore.SelectSingleNode("environmentVariables")
+          $environmentVariables = $aspNetCore.SelectSingleNode("environmentVariables")
 
-          if ($null -eq $envNode) {
-              $envNode = $config.CreateElement("environmentVariables")
-              $null = $aspNetCore.AppendChild($envNode)
+          if ($null -eq $environmentVariables) {
+            $environmentVariables = $xml.CreateElement("environmentVariables")
+            [void]$aspNetCore.AppendChild($environmentVariables)
           }
 
-          # Production environment variables
-          $variables = @{
-              "ASPNETCORE_ENVIRONMENT" = "Production"
-              "ConnectionStrings__DefaultConnection" = $connection
+          foreach ($name in @(
+            "ASPNETCORE_ENVIRONMENT",
+            "ConnectionStrings__DefaultConnection"
+          )) {
+            $existing = $environmentVariables.SelectSingleNode("environmentVariable[@name='$name']")
+            if ($null -ne $existing) {
+              [void]$environmentVariables.RemoveChild($existing)
+            }
           }
 
-          foreach ($key in $variables.Keys) {
-              $existing = $envNode.SelectSingleNode(
-                  "environmentVariable[@name='$key']"
-              )
+          $env1 = $xml.CreateElement("environmentVariable")
+          $env1.SetAttribute("name", "ASPNETCORE_ENVIRONMENT")
+          $env1.SetAttribute("value", "Production")
+          [void]$environmentVariables.AppendChild($env1)
 
-              if ($null -eq $existing) {
-                  $existing = $config.CreateElement("environmentVariable")
-                  $null = $envNode.AppendChild($existing)
-              }
+          $env2 = $xml.CreateElement("environmentVariable")
+          $env2.SetAttribute("name", "ConnectionStrings__DefaultConnection")
+          $env2.SetAttribute("value", $env:DB_CONNECTION)
+          [void]$environmentVariables.AppendChild($env2)
 
-              $existing.SetAttribute("name", $key)
-              $existing.SetAttribute("value", $variables[$key])
-          }
+          $xml.Save($webConfig)
 
-          # Save web.config
-          $config.Save($webConfigPath)
+          New-Item -ItemType Directory -Force -Path "./publish/logs" | Out-Null
+          New-Item -ItemType File -Force -Path "./publish/logs/.keep" | Out-Null
 
-          # Verify configuration
-          [xml]$verify = Get-Content $webConfigPath -Raw
+          Write-Host "Production configuration completed."
 
-          $connectionNode = $verify.SelectSingleNode(
-              "//environmentVariable[@name='ConnectionStrings__DefaultConnection']"
-          )
-
-          if ($null -eq $connectionNode) {
-              throw "Connection string environment variable is missing."
-          }
-
-          if ($connectionNode.GetAttribute("value") -ne $connection) {
-              throw "Connection string verification failed."
-          }
-
-          $verifyAspNetCore = $verify.SelectSingleNode("//aspNetCore")
-
-          if ($verifyAspNetCore.GetAttribute("stdoutLogEnabled") -ne "true") {
-              throw "stdout logging is not enabled."
-          }
-
-          if ($verifyAspNetCore.GetAttribute("stdoutLogFile") -ne ".\logs\stdout") {
-              throw "stdout log path is incorrect."
-          }
-
-          if (-not (Test-Path "./publish/logs/.keep")) {
-              throw "Logs placeholder file is missing."
-          }
-
-          Write-Host "Production configuration verified."
-          Write-Host "IIS stdout logging enabled."
-          Write-Host "Logs directory verified."
-
-      # 13. Verify publish output before FTP
-      - name: Verify deployment files
+      # 8. Verify API publish output
+      - name: Verify published API
         shell: pwsh
         run: |
           $requiredFiles = @(
-              "./publish/web.config",
-              "./publish/wwwroot/index.html",
-              "./publish/logs/.keep"
+            "./publish/web.config",
+            "./publish/FitCore.API.dll",
+            "./publish/logs/.keep"
           )
 
           foreach ($file in $requiredFiles) {
-              if (-not (Test-Path $file)) {
-                  throw "Required deployment file missing: $file"
-              }
-
-              Write-Host "Verified: $file"
+            if (!(Test-Path $file)) {
+              throw "Required deployment file missing: $file"
+            }
           }
 
-          Write-Host "Deployment package verification passed."
+          Write-Host "API publish files verified."
+          Get-ChildItem ./publish -Name
 
-      # 14. Deploy published files to Somee
-      - name: Deploy to Somee
+      # 9. Deploy API to Somee
+      - name: Deploy API to Somee FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.SOMEE_FTP_SERVER }}
           username: ${{ secrets.SOMEE_FTP_USERNAME }}
           password: ${{ secrets.SOMEE_FTP_PASSWORD }}
           protocol: ftp
-          port: 21
-          local-dir: ./publish/
           server-dir: ${{ secrets.SOMEE_FTP_PATH }}
+          local-dir: ./publish/
           dangerous-clean-slate: false
