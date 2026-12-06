@@ -1,4 +1,4 @@
-
+```yaml
 name: FitCore - Deploy to Somee
 
 on:
@@ -26,8 +26,8 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
-      # Verify GitHub environment secrets
-      - name: Verify deployment secrets
+      # Validate GitHub environment secrets and SQL connection string
+      - name: Validate deployment secrets
         shell: pwsh
         env:
           DB_CONNECTION: ${{ secrets.PRODUCTION_CONNECTION_STRING }}
@@ -46,32 +46,46 @@ jobs:
 
           foreach ($item in $required.GetEnumerator()) {
               if ([string]::IsNullOrWhiteSpace($item.Value)) {
-                  throw "$($item.Key) secret is missing or empty in GitHub environment dev."
+                  throw "$($item.Key) is missing in GitHub environment dev."
               }
+
               Write-Host "$($item.Key): Available"
           }
 
           $connection = $env:DB_CONNECTION.Trim()
 
-          if ($connection -match '^\s*ConnectionStrings__DefaultConnection\s*=') {
-              throw "PRODUCTION_CONNECTION_STRING must contain only the raw connection string."
+          # Reject the invalid Microsoft.Data.SqlClient keyword
+          if ($connection -match '(?i)(^|;)\s*userid\s*=') {
+              throw "Invalid SQL keyword 'UserID'. Use 'User ID' with a space."
           }
 
+          # Require a supported SQL username keyword
+          if ($connection -notmatch '(?i)(^|;)\s*(user\s+id|uid)\s*=') {
+              throw "SQL connection string must contain 'User ID' or 'UID'."
+          }
+
+          # Reject accidental nested environment variable configuration
+          if ($connection -match '(?i)ConnectionStrings__DefaultConnection\s*=') {
+              throw "Secret must contain only the raw SQL connection string."
+          }
+
+          # Parse connection string structure
           $builder = [System.Data.Common.DbConnectionStringBuilder]::new()
           $builder.ConnectionString = $connection
 
-          Write-Host "Connection string format: Valid"
+          Write-Host "Connection string syntax: Valid"
+          Write-Host "Database: $($builder['Initial Catalog'] ?? $builder['Database'])"
           Write-Host "Connection string length: $($connection.Length)"
 
       # Restore API
       - name: Restore API
         run: dotnet restore backend/FitCore.API/FitCore.API.csproj
 
-      # Build API and referenced projects
+      # Build API
       - name: Build API
         run: dotnet build backend/FitCore.API/FitCore.API.csproj -c Release --no-restore
 
-      # Setup Angular
+      # Setup Node
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -79,7 +93,7 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/FitCore.Web/package-lock.json
 
-      # Install Angular dependencies
+      # Install Angular packages
       - name: Install Angular packages
         working-directory: frontend/FitCore.Web
         run: npm ci
@@ -125,10 +139,18 @@ jobs:
           DB_CONNECTION: ${{ secrets.PRODUCTION_CONNECTION_STRING }}
         run: |
           if ([string]::IsNullOrWhiteSpace($env:DB_CONNECTION)) {
-              throw "PRODUCTION_CONNECTION_STRING secret is missing."
+              throw "PRODUCTION_CONNECTION_STRING is missing."
           }
 
           $connection = $env:DB_CONNECTION.Trim()
+
+          if ($connection -match '(?i)(^|;)\s*userid\s*=') {
+              throw "Invalid UserID keyword detected."
+          }
+
+          if ($connection -notmatch '(?i)(^|;)\s*(user\s+id|uid)\s*=') {
+              throw "Missing valid SQL User ID keyword."
+          }
 
           [xml]$config = Get-Content "./publish/web.config" -Raw
 
@@ -164,7 +186,23 @@ jobs:
 
           $config.Save("./publish/web.config")
 
-          Write-Host "Production settings injected successfully."
+          # Verify the generated configuration without exposing credentials
+          [xml]$verify = Get-Content "./publish/web.config" -Raw
+
+          $savedConnection = $verify.SelectSingleNode(
+              "//environmentVariable[@name='ConnectionStrings__DefaultConnection']"
+          ).GetAttribute("value")
+
+          if ($savedConnection -match '(?i)(^|;)\s*userid\s*=') {
+              throw "Invalid UserID found in generated web.config."
+          }
+
+          if ($savedConnection -ne $connection) {
+              throw "Connection string injection verification failed."
+          }
+
+          Write-Host "Production environment configured successfully."
+          Write-Host "Connection string injected and verified."
 
       # Deploy to Somee
       - name: Deploy to Somee
@@ -178,3 +216,4 @@ jobs:
           local-dir: ./publish/
           server-dir: ${{ secrets.SOMEE_FTP_PATH }}
           dangerous-clean-slate: false
+```
