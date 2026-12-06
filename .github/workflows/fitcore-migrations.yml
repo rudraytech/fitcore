@@ -1,0 +1,88 @@
+
+name: FitCore - Database Migrations
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    runs-on: windows-latest
+    environment: dev
+
+    steps:
+      # Checkout source code
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Setup .NET
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      # Install EF Core CLI
+      - name: Install EF Core Tools
+        run: |
+          dotnet tool install --global dotnet-ef --version 8.0.33
+
+      # Restore dependencies
+      - name: Restore
+        run: |
+          dotnet restore backend/FitCore.API/FitCore.API.csproj
+
+      # Build backend
+      - name: Build Backend
+        run: |
+          dotnet build backend/FitCore.API/FitCore.API.csproj -c Release --no-restore
+
+      # Verify migration discovery
+      - name: List Migrations
+        run: |
+          dotnet ef migrations list `
+            --project backend/FitCore.Infrastructure/FitCore.Infrastructure.csproj `
+            --startup-project backend/FitCore.API/FitCore.API.csproj `
+            --context FitCoreDbContext
+
+      # Validate production connection
+      - name: Validate Database Connection String
+        shell: pwsh
+        env:
+          DB_CONNECTION: ${{ secrets.PRODUCTION_CONNECTION_STRING }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:DB_CONNECTION)) {
+              throw "PRODUCTION_CONNECTION_STRING is missing."
+          }
+
+          $connection = $env:DB_CONNECTION.Trim()
+
+          $builder = [System.Data.Common.DbConnectionStringBuilder]::new()
+          $builder.ConnectionString = $connection
+
+          Write-Host "Production connection string is valid."
+
+      # Apply migrations
+      - name: Apply Production Migrations
+        shell: pwsh
+        env:
+          DB_CONNECTION: ${{ secrets.PRODUCTION_CONNECTION_STRING }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:DB_CONNECTION)) {
+              throw "Production connection string is missing."
+          }
+
+          $env:ConnectionStrings__DefaultConnection = $env:DB_CONNECTION.Trim()
+
+          dotnet ef database update `
+            --project backend/FitCore.Infrastructure/FitCore.Infrastructure.csproj `
+            --startup-project backend/FitCore.API/FitCore.API.csproj `
+            --context FitCoreDbContext `
+            --verbose
+
+          if ($LASTEXITCODE -ne 0) {
+              throw "Database migration failed."
+          }
+
+          Write-Host "Production database migrations completed successfully."

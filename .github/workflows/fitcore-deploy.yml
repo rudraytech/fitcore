@@ -1,5 +1,5 @@
 
-name: FitCore - MonsterASP Deployment
+name: FitCore - Deploy to Somee
 
 on:
   push:
@@ -13,30 +13,65 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    environment: dev
 
     steps:
+      # Checkout source code
       - name: Checkout
         uses: actions/checkout@v4
 
+      # Setup .NET 8
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
 
+      # Verify GitHub environment secrets
+      - name: Verify deployment secrets
+        shell: pwsh
+        env:
+          DB_CONNECTION: ${{ secrets.PRODUCTION_CONNECTION_STRING }}
+          FTP_SERVER: ${{ secrets.SOMEE_FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.SOMEE_FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.SOMEE_FTP_PASSWORD }}
+          FTP_PATH: ${{ secrets.SOMEE_FTP_PATH }}
+        run: |
+          $required = @{
+              "PRODUCTION_CONNECTION_STRING" = $env:DB_CONNECTION
+              "SOMEE_FTP_SERVER" = $env:FTP_SERVER
+              "SOMEE_FTP_USERNAME" = $env:FTP_USERNAME
+              "SOMEE_FTP_PASSWORD" = $env:FTP_PASSWORD
+              "SOMEE_FTP_PATH" = $env:FTP_PATH
+          }
+
+          foreach ($item in $required.GetEnumerator()) {
+              if ([string]::IsNullOrWhiteSpace($item.Value)) {
+                  throw "$($item.Key) secret is missing or empty in GitHub environment dev."
+              }
+              Write-Host "$($item.Key): Available"
+          }
+
+          $connection = $env:DB_CONNECTION.Trim()
+
+          if ($connection -match '^\s*ConnectionStrings__DefaultConnection\s*=') {
+              throw "PRODUCTION_CONNECTION_STRING must contain only the raw connection string."
+          }
+
+          $builder = [System.Data.Common.DbConnectionStringBuilder]::new()
+          $builder.ConnectionString = $connection
+
+          Write-Host "Connection string format: Valid"
+          Write-Host "Connection string length: $($connection.Length)"
+
+      # Restore API
       - name: Restore API
-        run: >
-          dotnet restore
-          backend/FitCore.API/FitCore.API.csproj
-          -r win-x86
+        run: dotnet restore backend/FitCore.API/FitCore.API.csproj
 
+      # Build API and referenced projects
       - name: Build API
-        run: >
-          dotnet build
-          backend/FitCore.API/FitCore.API.csproj
-          -c Release
-          -r win-x86
-          --no-restore
+        run: dotnet build backend/FitCore.API/FitCore.API.csproj -c Release --no-restore
 
+      # Setup Angular
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -44,54 +79,102 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/FitCore.Web/package-lock.json
 
+      # Install Angular dependencies
       - name: Install Angular packages
         working-directory: frontend/FitCore.Web
         run: npm ci
 
+      # Build Angular
       - name: Build Angular
         working-directory: frontend/FitCore.Web
         run: npm run build -- --configuration production
 
+      # Publish API
       - name: Publish API
-        run: >
-          dotnet publish
-          backend/FitCore.API/FitCore.API.csproj
-          -c Release
-          -r win-x86
-          --self-contained false
-          --no-restore
-          -o ./publish
+        run: dotnet publish backend/FitCore.API/FitCore.API.csproj -c Release --no-restore --output ./publish
 
+      # Copy Angular build into API wwwroot
       - name: Copy Angular files
         shell: pwsh
         run: |
-          $index = Get-ChildItem `
-            "frontend/FitCore.Web/dist" `
-            -Filter index.html `
-            -File `
-            -Recurse |
-            Select-Object -First 1
+          $index = Get-ChildItem "frontend/FitCore.Web/dist" -Filter index.html -File -Recurse |
+              Select-Object -First 1
 
           if (-not $index) {
-            throw "Angular index.html not found. Check angular.json."
+              throw "Angular index.html not found. Check Angular build output."
           }
 
           $output = $index.Directory.FullName
 
-          New-Item -ItemType Directory `
-            -Path "./publish/wwwroot" -Force | Out-Null
+          Write-Host "Angular output: $output"
 
-          Copy-Item "$output/*" `
-            "./publish/wwwroot/" `
-            -Recurse -Force
+          New-Item -ItemType Directory -Path "./publish/wwwroot" -Force | Out-Null
 
-      - name: Deploy to MonsterASP.NET
-        uses: rasmusbuchholdt/simply-web-deploy@2.1.0
+          Copy-Item "$output/*" "./publish/wwwroot/" -Recurse -Force
+
+          if (-not (Test-Path "./publish/wwwroot/index.html")) {
+              throw "Angular index.html was not copied to publish/wwwroot."
+          }
+
+          Write-Host "Angular files copied successfully."
+
+      # Inject production settings into web.config
+      - name: Configure production settings
+        shell: pwsh
+        env:
+          DB_CONNECTION: ${{ secrets.PRODUCTION_CONNECTION_STRING }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:DB_CONNECTION)) {
+              throw "PRODUCTION_CONNECTION_STRING secret is missing."
+          }
+
+          $connection = $env:DB_CONNECTION.Trim()
+
+          [xml]$config = Get-Content "./publish/web.config" -Raw
+
+          $aspNetCore = $config.SelectSingleNode("//aspNetCore")
+
+          if ($null -eq $aspNetCore) {
+              throw "aspNetCore element not found in web.config."
+          }
+
+          $envNode = $aspNetCore.SelectSingleNode("environmentVariables")
+
+          if ($null -eq $envNode) {
+              $envNode = $config.CreateElement("environmentVariables")
+              $null = $aspNetCore.AppendChild($envNode)
+          }
+
+          $variables = @{
+              "ASPNETCORE_ENVIRONMENT" = "Production"
+              "ConnectionStrings__DefaultConnection" = $connection
+          }
+
+          foreach ($key in $variables.Keys) {
+              $existing = $envNode.SelectSingleNode("environmentVariable[@name='$key']")
+
+              if ($null -eq $existing) {
+                  $existing = $config.CreateElement("environmentVariable")
+                  $null = $envNode.AppendChild($existing)
+              }
+
+              $existing.SetAttribute("name", $key)
+              $existing.SetAttribute("value", $variables[$key])
+          }
+
+          $config.Save("./publish/web.config")
+
+          Write-Host "Production settings injected successfully."
+
+      # Deploy to Somee
+      - name: Deploy to Somee
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
-          website-name: ${{ secrets.WEBSITE_NAME }}
-          server-computer-name: ${{ secrets.SERVER_COMPUTER_NAME }}
-          server-username: ${{ secrets.SERVER_USERNAME }}
-          server-password: ${{ secrets.SERVER_PASSWORD }}
-
-    environment:
-      name: dev
+          server: ${{ secrets.SOMEE_FTP_SERVER }}
+          username: ${{ secrets.SOMEE_FTP_USERNAME }}
+          password: ${{ secrets.SOMEE_FTP_PASSWORD }}
+          protocol: ftp
+          port: 21
+          local-dir: ./publish/
+          server-dir: ${{ secrets.SOMEE_FTP_PATH }}
+          dangerous-clean-slate: false
