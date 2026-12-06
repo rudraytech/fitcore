@@ -1,0 +1,141 @@
+
+name: FitCore Angular - Deploy to InfinityFree
+
+on:
+  push:
+    branches:
+      - dev
+    paths:
+      - 'frontend/FitCore.Web/**'
+      - '.github/workflows/fitcore-angular-deploy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-deploy:
+    name: Build and Deploy Angular
+    runs-on: ubuntu-latest
+    environment: dev
+
+    steps:
+
+      # 1. Checkout source code
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      # 2. Setup Node.js
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/FitCore.Web/package-lock.json
+
+      # 3. Validate InfinityFree FTP secrets
+      - name: Validate deployment settings
+        shell: bash
+        env:
+          FTP_SERVER: ${{ secrets.INFINITYFREE_FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.INFINITYFREE_FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.INFINITYFREE_FTP_PASSWORD }}
+        run: |
+          if [ -z "$FTP_SERVER" ]; then
+            echo "INFINITYFREE_FTP_SERVER is missing."
+            exit 1
+          fi
+
+          if [ -z "$FTP_USERNAME" ]; then
+            echo "INFINITYFREE_FTP_USERNAME is missing."
+            exit 1
+          fi
+
+          if [ -z "$FTP_PASSWORD" ]; then
+            echo "INFINITYFREE_FTP_PASSWORD is missing."
+            exit 1
+          fi
+
+          echo "InfinityFree FTP settings validated."
+
+      # 4. Install Angular dependencies
+      - name: Install dependencies
+        working-directory: frontend/FitCore.Web
+        run: npm ci
+
+      # 5. Build Angular application
+      - name: Build Angular
+        working-directory: frontend/FitCore.Web
+        run: npm run build -- --configuration production
+
+      # 6. Prepare InfinityFree deployment folder
+      - name: Prepare deployment files
+        shell: bash
+        working-directory: frontend/FitCore.Web
+        run: |
+          set -e
+
+          mkdir -p ../../angular-deploy
+
+          # Prefer Angular's browser output if it exists.
+          if [ -f "dist/FitCore.Web/browser/index.html" ]; then
+            BUILD_DIR="dist/FitCore.Web/browser"
+          elif [ -f "dist/browser/index.html" ]; then
+            BUILD_DIR="dist/browser"
+          else
+            BUILD_DIR=$(dirname "$(find dist -type f -name index.html | head -n 1)")
+
+            if [ -z "$BUILD_DIR" ] || [ "$BUILD_DIR" = "." ]; then
+              echo "Angular index.html was not found in dist."
+              exit 1
+            fi
+          fi
+
+          echo "Angular build directory: $BUILD_DIR"
+
+          cp -a "$BUILD_DIR/." ../../angular-deploy/
+
+          # Apache rewrite rules for Angular client-side routes.
+          cat > ../../angular-deploy/.htaccess <<'EOF'
+          <IfModule mod_rewrite.c>
+            RewriteEngine On
+            RewriteBase /
+
+            RewriteCond %{REQUEST_FILENAME} -f [OR]
+            RewriteCond %{REQUEST_FILENAME} -d
+            RewriteRule ^ - [L]
+
+            RewriteRule ^ index.html [L]
+          </IfModule>
+          EOF
+
+          echo "Deployment files prepared."
+          ls -la ../../angular-deploy
+
+      # 7. Verify deployment files
+      - name: Verify Angular build
+        shell: bash
+        run: |
+          if [ ! -f "./angular-deploy/index.html" ]; then
+            echo "index.html is missing."
+            exit 1
+          fi
+
+          if [ ! -f "./angular-deploy/.htaccess" ]; then
+            echo ".htaccess is missing."
+            exit 1
+          fi
+
+          echo "Angular deployment files verified."
+
+      # 8. Deploy Angular to InfinityFree
+      - name: Deploy Angular to InfinityFree FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.INFINITYFREE_FTP_SERVER }}
+          username: ${{ secrets.INFINITYFREE_FTP_USERNAME }}
+          password: ${{ secrets.INFINITYFREE_FTP_PASSWORD }}
+          protocol: ftp
+          server-dir: htdocs/
+          local-dir: ./angular-deploy/
+          dangerous-clean-slate: false
