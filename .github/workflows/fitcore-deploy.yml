@@ -108,12 +108,22 @@ jobs:
       - name: Publish API
         run: dotnet publish backend/FitCore.API/FitCore.API.csproj -c Release --no-restore --output ./publish
 
-      # 10. Create logs directory
+      # 10. Create logs directory and placeholder
       - name: Create application logs directory
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Path "./publish/logs" -Force | Out-Null
-          Write-Host "Application logs directory created."
+          $logDirectory = "./publish/logs"
+
+          New-Item -ItemType Directory -Path $logDirectory -Force | Out-Null
+
+          Set-Content -Path "$logDirectory/.keep" -Value "FitCore logs directory"
+
+          if (-not (Test-Path "$logDirectory/.keep")) {
+              throw "Could not create logs directory."
+          }
+
+          Write-Host "Logs directory created."
+          Get-ChildItem $logDirectory
 
       # 11. Copy Angular build into API wwwroot
       - name: Copy Angular files
@@ -139,7 +149,7 @@ jobs:
           Write-Host "Angular files copied successfully."
 
       # 12. Configure production settings and stdout logging
-      - name: Configure production settings
+      - name: Configure production settings and logging
         shell: pwsh
         env:
           DB_CONNECTION: ${{ secrets.PRODUCTION_CONNECTION_STRING }}
@@ -186,7 +196,7 @@ jobs:
               throw "aspNetCore element not found in web.config."
           }
 
-          # Enable IIS ASP.NET Core Module stdout logging
+          # Enable IIS stdout logging
           $aspNetCore.SetAttribute("stdoutLogEnabled", "true")
           $aspNetCore.SetAttribute("stdoutLogFile", ".\logs\stdout")
 
@@ -221,20 +231,18 @@ jobs:
           # Save web.config
           $config.Save($webConfigPath)
 
-          # Verify generated web.config
+          # Verify configuration
           [xml]$verify = Get-Content $webConfigPath -Raw
 
-          $node = $verify.SelectSingleNode(
+          $connectionNode = $verify.SelectSingleNode(
               "//environmentVariable[@name='ConnectionStrings__DefaultConnection']"
           )
 
-          if ($null -eq $node) {
+          if ($null -eq $connectionNode) {
               throw "Connection string environment variable is missing."
           }
 
-          $savedConnection = $node.GetAttribute("value")
-
-          if ($savedConnection -ne $connection) {
+          if ($connectionNode.GetAttribute("value") -ne $connection) {
               throw "Connection string verification failed."
           }
 
@@ -245,14 +253,38 @@ jobs:
           }
 
           if ($verifyAspNetCore.GetAttribute("stdoutLogFile") -ne ".\logs\stdout") {
-              throw "stdout log path is not configured correctly."
+              throw "stdout log path is incorrect."
           }
 
-          Write-Host "Production environment configured."
-          Write-Host "Connection string injected and verified."
-          Write-Host "ASP.NET Core stdout logging enabled."
+          if (-not (Test-Path "./publish/logs/.keep")) {
+              throw "Logs placeholder file is missing."
+          }
 
-      # 13. Deploy published files to Somee
+          Write-Host "Production configuration verified."
+          Write-Host "IIS stdout logging enabled."
+          Write-Host "Logs directory verified."
+
+      # 13. Verify publish output before FTP
+      - name: Verify deployment files
+        shell: pwsh
+        run: |
+          $requiredFiles = @(
+              "./publish/web.config",
+              "./publish/wwwroot/index.html",
+              "./publish/logs/.keep"
+          )
+
+          foreach ($file in $requiredFiles) {
+              if (-not (Test-Path $file)) {
+                  throw "Required deployment file missing: $file"
+              }
+
+              Write-Host "Verified: $file"
+          }
+
+          Write-Host "Deployment package verification passed."
+
+      # 14. Deploy published files to Somee
       - name: Deploy to Somee
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
