@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { City } from '../models/generated/api-models';
+import { environment } from '../../../environments/environment';
 
 export interface CreateCityRequest {
   type: number;
@@ -21,10 +22,11 @@ export class CityService {
   public get http() {
     return this._http;
   }
-  private readonly apiUrl = '${environment.apiUrl}/masters/cities';
+  private readonly apiUrl = `${environment.apiUrl}/masters/cities`;
 
   getCities(stateId?: string): Observable<City[]> {
     let params = new HttpParams();
+    console.log('Cities API URL:', this.apiUrl);
 
     if (stateId) {
       params = params.set('stateId', stateId);
