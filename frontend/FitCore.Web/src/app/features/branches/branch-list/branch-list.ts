@@ -4,6 +4,7 @@ import { Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { BranchService, CreateBranchRequest } from '../../../core/services/branch';
 import { BranchDto, GymGroupDto } from '../../../core/models/generated/api-models';
+import { environment } from '../../../../environments/environment';
 
 interface LocationOption {
   id: string;
@@ -22,7 +23,7 @@ export class BranchList implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly branchService = inject(BranchService);
 
-  private readonly baseUrl = '${environment.apiUrl}';
+  private readonly baseUrl = `${environment.apiUrl}`;
 
   branches: BranchDto[] = [];
   gymGroups: GymGroupDto[] = [];
@@ -107,6 +108,7 @@ export class BranchList implements OnInit {
       next: result => this.gymGroups = result ?? [],
       error: error => console.error('Unable to load parent records:', error)
     });
+    console.log(this.gymGroups);
   }
 
   loadCountries(): void {

@@ -2,6 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { State } from '../models/generated/api-models';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { map, Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
 
 export interface CreateStateRequest {
   type: number;
@@ -19,7 +20,7 @@ export interface CreateStateRequest {
 export class StateService {
   private readonly http = inject(HttpClient);
 
-  private readonly apiUrl = '${environment.apiUrl}/masters/states';
+  private readonly apiUrl = `${environment.apiUrl}/masters/states`;
 
   getStates(countryId?: string): Observable<State[]> {
     let params = new HttpParams();
