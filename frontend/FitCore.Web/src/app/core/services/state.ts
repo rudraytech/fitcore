@@ -19,8 +19,7 @@ export interface CreateStateRequest {
 export class StateService {
   private readonly http = inject(HttpClient);
 
-  private readonly apiUrl =
-    'https://localhost:7161/api/masters/states';
+  private readonly apiUrl = '${environment.apiUrl}/masters/states';
 
   getStates(countryId?: string): Observable<State[]> {
     let params = new HttpParams();

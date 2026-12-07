@@ -21,7 +21,7 @@ export class CityService {
   public get http() {
     return this._http;
   }
-  private readonly apiUrl = 'https://localhost:7161/api/masters/cities';
+  private readonly apiUrl = '${environment.apiUrl}/masters/cities';
 
   getCities(stateId?: string): Observable<City[]> {
     let params = new HttpParams();

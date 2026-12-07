@@ -22,7 +22,7 @@ export class BranchList implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly branchService = inject(BranchService);
 
-  private readonly baseUrl = 'https://localhost:7161/api';
+  private readonly baseUrl = '${environment.apiUrl}';
 
   branches: BranchDto[] = [];
   gymGroups: GymGroupDto[] = [];
