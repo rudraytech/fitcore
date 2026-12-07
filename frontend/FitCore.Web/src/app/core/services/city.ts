@@ -26,7 +26,6 @@ export class CityService {
 
   getCities(stateId?: string): Observable<City[]> {
     let params = new HttpParams();
-    console.log('Cities API URL:', this.apiUrl);
 
     if (stateId) {
       params = params.set('stateId', stateId);
