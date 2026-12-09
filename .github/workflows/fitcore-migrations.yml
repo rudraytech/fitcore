@@ -1,7 +1,16 @@
-
 name: FitCore - Database Migrations
 
 on:
+  push:
+    branches:
+      - dev
+    paths:
+      - 'backend/FitCore.Domain/**'
+      - 'backend/FitCore.Application/**'
+      - 'backend/FitCore.Infrastructure/**'
+      - 'backend/FitCore.API/**'
+      - '.github/workflows/fitcore-migrations.yml'
+
   workflow_dispatch:
 
 permissions:
@@ -9,36 +18,31 @@ permissions:
 
 jobs:
   migrate:
+    name: Apply Production Database Migrations
     runs-on: windows-latest
     environment: dev
 
     steps:
-      # Checkout source code
-      - name: Checkout
+      - name: Checkout source code
         uses: actions/checkout@v4
 
-      # Setup .NET
-      - name: Setup .NET
+      - name: Setup .NET 8
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
 
-      # Install EF Core CLI
       - name: Install EF Core Tools
         run: |
           dotnet tool install --global dotnet-ef --version 8.0.33
 
-      # Restore dependencies
-      - name: Restore
+      - name: Restore dependencies
         run: |
           dotnet restore backend/FitCore.API/FitCore.API.csproj
 
-      # Build backend
       - name: Build Backend
         run: |
           dotnet build backend/FitCore.API/FitCore.API.csproj -c Release --no-restore
 
-      # Verify migration discovery
       - name: List Migrations
         run: |
           dotnet ef migrations list `
@@ -46,8 +50,7 @@ jobs:
             --startup-project backend/FitCore.API/FitCore.API.csproj `
             --context FitCoreDbContext
 
-      # Validate production connection
-      - name: Validate Database Connection String
+      - name: Validate Production Connection
         shell: pwsh
         env:
           DB_CONNECTION: ${{ secrets.PRODUCTION_CONNECTION_STRING }}
@@ -56,14 +59,11 @@ jobs:
               throw "PRODUCTION_CONNECTION_STRING is missing."
           }
 
-          $connection = $env:DB_CONNECTION.Trim()
-
           $builder = [System.Data.Common.DbConnectionStringBuilder]::new()
-          $builder.ConnectionString = $connection
+          $builder.ConnectionString = $env:DB_CONNECTION.Trim()
 
           Write-Host "Production connection string is valid."
 
-      # Apply migrations
       - name: Apply Production Migrations
         shell: pwsh
         env:
