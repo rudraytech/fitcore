@@ -9,7 +9,7 @@ namespace FitCore.API.Controllers
 {
     [ApiController]
     [Route("api/gym-groups")]
-    [Authorize(Roles = "SuperAdmin")]
+    [Authorize(Roles = "SuperAdmin,Admin")]
     public class GymGroupsController : ControllerBase
     {
         private readonly IMediator _mediator;
@@ -23,7 +23,20 @@ namespace FitCore.API.Controllers
         [ProducesResponseType(typeof(List<GymGroupDto>), StatusCodes.Status200OK)]
         public async Task<ActionResult<List<GymGroupDto>>> GetAll([FromQuery] bool includeInactive = false, CancellationToken cancellationToken = default)
         {
-            var result = await _mediator.Send(new GetGymGroupsQuery(includeInactive), cancellationToken);
+            var isSuperAdmin = User.IsInRole("SuperAdmin");
+
+            Guid? gymId = null;
+
+            if (!isSuperAdmin)
+            {
+                var gymIdClaim = User.FindFirst("gymId")?.Value;
+
+                if (!Guid.TryParse(gymIdClaim, out var parsedGymId))
+                    return Forbid();
+
+                gymId = parsedGymId;
+            }
+            var result = await _mediator.Send(new GetGymGroupsQuery(includeInactive, gymId), cancellationToken);
 
             return Ok(result);
         }

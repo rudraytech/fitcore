@@ -3,7 +3,6 @@ using FitCore.Application.Features.Branches.DTOs;
 using FitCore.Application.Features.Branches.Queries;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FitCore.API.Controllers
