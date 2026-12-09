@@ -29,5 +29,6 @@ namespace FitCore.Application.Common.Interfaces
         DbSet<MemberExerciseSetLog> MemberExerciseSetLogs { get; }
         DbSet<Payment> Payments { get; }
         DbSet<Expense> Expenses { get; }
+        DbSet<Enquiry> Enquiries { get; }
     }
 }

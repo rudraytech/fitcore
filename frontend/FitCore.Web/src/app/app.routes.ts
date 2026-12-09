@@ -202,6 +202,12 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/reports/reports/reports')
             .then(m => m.Reports)
+      },
+      {
+        path: 'enquiries',
+        loadChildren: () =>
+          import('./features/enquiries/enquiry.routes')
+            .then(m => m.ENQUIRY_ROUTES)
       }
     ]
   },

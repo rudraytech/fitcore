@@ -1,0 +1,245 @@
+
+<div class="enquiries-page">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb">
+        Dashboard / CRM / Enquiries
+      </div>
+
+      <h2>Enquiry Management</h2>
+      <p>Manage prospective gym members and follow-ups.</p>
+    </div>
+
+    <button class="btn-primary" type="button" (click)="addEnquiry()">
+      <i class="bi bi-plus-lg"></i>
+      Add Enquiry
+    </button>
+  </div>
+
+  <!-- Statistics -->
+  <div class="stats-grid">
+
+    <div class="stat-card">
+      <div class="stat-icon orange">
+        <i class="bi bi-people"></i>
+      </div>
+      <div>
+        <span>Total Enquiries</span>
+        <h3>{{ enquiries.length }}</h3>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon blue">
+        <i class="bi bi-person-plus"></i>
+      </div>
+      <div>
+        <span>New Enquiries</span>
+        <h3>{{ newEnquiriesCount }}</h3>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon purple">
+        <i class="bi bi-calendar-check"></i>
+      </div>
+      <div>
+        <span>Follow-up</span>
+        <h3>{{ followUpEnquiriesCount }}</h3>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon green">
+        <i class="bi bi-person-check"></i>
+      </div>
+      <div>
+        <span>Converted</span>
+        <h3>{{ convertedEnquiriesCount }}</h3>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Enquiry List -->
+  <div class="content-card">
+
+    <div class="card-toolbar">
+      <div>
+        <h3>Enquiry List</h3>
+        <p>View, search and manage prospective members.</p>
+      </div>
+
+      <div class="toolbar-actions">
+
+        <div class="search-box">
+          <i class="bi bi-search"></i>
+          <input
+            type="text"
+            placeholder="Search name, mobile or enquiry number"
+            [(ngModel)]="searchText"
+            (ngModelChange)="applyFilters()">
+        </div>
+
+        <select
+          class="filter-select"
+          [(ngModel)]="selectedStatus"
+          (ngModelChange)="applyFilters()">
+
+          <option value="">All Statuses</option>
+          <option [value]="EnquiryStatus.New">New</option>
+          <option [value]="EnquiryStatus.Contacted">Contacted</option>
+          <option [value]="EnquiryStatus.FollowUp">Follow-up</option>
+          <option [value]="EnquiryStatus.Converted">Converted</option>
+          <option [value]="EnquiryStatus.Lost">Lost</option>
+        </select>
+
+        <button
+          type="button"
+          class="btn-light"
+          (click)="loadEnquiries()">
+          <i class="bi bi-arrow-clockwise"></i>
+          Refresh
+        </button>
+
+      </div>
+    </div>
+
+    <!-- Error -->
+    <div class="error-message" *ngIf="errorMessage">
+      {{ errorMessage }}
+    </div>
+
+    <!-- Loading -->
+    <div class="loading-state" *ngIf="loading">
+      <i class="bi bi-arrow-repeat"></i>
+      Loading enquiries...
+    </div>
+
+    <!-- Table -->
+    <div class="table-responsive" *ngIf="!loading">
+
+      <table class="enquiry-table">
+
+        <thead>
+          <tr>
+            <th>ENQUIRY NO.</th>
+            <th>PROSPECTIVE MEMBER</th>
+            <th>MOBILE</th>
+            <th>SOURCE</th>
+            <th>ENQUIRY DATE</th>
+            <th>FOLLOW-UP</th>
+            <th>STATUS</th>
+            <th class="text-end">ACTIONS</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          <tr *ngFor="let item of filteredEnquiries">
+
+            <td>
+              <span class="enquiry-number">
+                {{ item.enquiryNumber }}
+              </span>
+            </td>
+
+            <td>
+              <div class="member-info">
+                <div class="member-avatar">
+                  {{ item.name.charAt(0).toUpperCase() }}
+                </div>
+
+                <div>
+                  <strong>{{ item.name }}</strong>
+                  <small>Prospective Member</small>
+                </div>
+              </div>
+            </td>
+
+            <td>{{ item.mobileNumber }}</td>
+
+            <td>{{ item.enquirySource || '-' }}</td>
+
+            <td>
+              {{ item.enquiryDate | date:'dd-MMM-yyyy' }}
+            </td>
+
+            <td>
+              {{ item.followUpDate
+                ? (item.followUpDate | date:'dd-MMM-yyyy')
+                : '-' }}
+            </td>
+
+            <td>
+              <span
+                class="status-badge"
+                [ngClass]="{
+                  'new': item.status === EnquiryStatus.New,
+                  'contacted': item.status === EnquiryStatus.Contacted,
+                  'followup': item.status === EnquiryStatus.FollowUp,
+                  'converted': item.status === EnquiryStatus.Converted,
+                  'lost': item.status === EnquiryStatus.Lost
+                }">
+                {{ getStatusName(item.status) }}
+              </span>
+            </td>
+
+            <td>
+              <div class="action-buttons">
+
+                <button
+                  type="button"
+                  class="action-btn view"
+                  title="View Enquiry"
+                  (click)="viewEnquiry(item.id)">
+                  <i class="bi bi-eye"></i>
+                </button>
+
+                <button
+                  type="button"
+                  class="action-btn edit"
+                  title="Edit Enquiry"
+                  [disabled]="item.status === EnquiryStatus.Converted"
+                  (click)="editEnquiry(item.id)">
+                  <i class="bi bi-pencil"></i>
+                </button>
+
+                <button
+                  type="button"
+                  class="action-btn convert"
+                  title="Convert to Member"
+                  [disabled]="item.status === EnquiryStatus.Converted"
+                  (click)="convertEnquiry(item)">
+                  <i class="bi bi-person-check"></i>
+                </button>
+
+              </div>
+            </td>
+
+          </tr>
+
+          <tr *ngIf="filteredEnquiries.length === 0">
+            <td colspan="8" class="empty-state">
+              <i class="bi bi-inbox"></i>
+              <strong>No enquiries found</strong>
+              <small>Try changing your search or status filter.</small>
+            </td>
+          </tr>
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+    <!-- Footer -->
+    <div class="table-footer" *ngIf="!loading">
+      Showing {{ filteredEnquiries.length }} of {{ enquiries.length }} enquiries
+    </div>
+
+  </div>
+
+</div>

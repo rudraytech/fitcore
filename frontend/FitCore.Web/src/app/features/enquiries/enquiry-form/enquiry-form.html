@@ -1,0 +1,235 @@
+
+<div class="enquiry-create-page">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb">
+        Dashboard / CRM / Enquiries /
+        {{ id ? 'Edit' : 'Create' }}
+      </div>
+
+      <h2>{{ id ? 'Edit Enquiry' : 'Create Enquiry' }}</h2>
+
+      <p>Manage prospective gym members and follow-ups.</p>
+    </div>
+  </div>
+
+  <div class="form-card">
+
+    <div class="section-heading">
+      <h3>Enquiry Information</h3>
+      <p>Enter prospective member and enquiry details.</p>
+    </div>
+
+    <!-- Error -->
+    <div class="error-message" *ngIf="errorMessage">
+      {{ errorMessage }}
+    </div>
+
+    <!-- Loading -->
+    <div class="loading-state" *ngIf="loading">
+      Loading enquiry details...
+    </div>
+
+    <form
+      [formGroup]="form"
+      (ngSubmit)="save()"
+      *ngIf="!loading">
+
+      <div class="form-grid">
+
+        <!-- Name -->
+        <div class="form-group">
+          <label>Name <span>*</span></label>
+
+          <input
+            type="text"
+            formControlName="name"
+            maxlength="150"
+            placeholder="Enter prospective member name">
+
+          <small
+            class="text-danger"
+            *ngIf="form.controls.name.touched &&
+                   form.controls.name.invalid">
+            Name is required.
+          </small>
+        </div>
+
+        <!-- Mobile -->
+        <div class="form-group">
+          <label>Mobile Number <span>*</span></label>
+
+          <input
+            type="tel"
+            formControlName="mobileNumber"
+            maxlength="15"
+            placeholder="Enter mobile number">
+
+          <small
+            class="text-danger"
+            *ngIf="form.controls.mobileNumber.touched &&
+                   form.controls.mobileNumber.invalid">
+            Enter a valid mobile number.
+          </small>
+        </div>
+
+        <!-- Email -->
+        <div class="form-group">
+          <label>Email</label>
+
+          <input
+            type="email"
+            formControlName="email"
+            maxlength="150"
+            placeholder="Enter email address">
+        </div>
+
+        <!-- Gym Group: SuperAdmin Only -->
+<div class="form-group" *ngIf="isSuperAdmin">
+  <label>Gym Group <span>*</span></label>
+
+  <select
+    [value]="selectedGymId"
+    (change)="onGymChange($any($event.target).value)"
+    [disabled]="saving">
+
+    <option value="">Select Gym Group</option>
+
+    <option
+      *ngFor="let gym of gymGroups"
+      [value]="gym.id">
+      {{ gym.name }}
+    </option>
+
+  </select>
+</div>
+
+        <!-- Branch -->
+        <div class="form-group">
+          <label>Branch <span>*</span></label>
+
+          <select
+            formControlName="branchId"
+            [disabled]="branchesLoading ||
+                       !branches.length ||
+                       (isSuperAdmin && !selectedGymId)">
+
+            <option value="">Select Branch</option>
+
+            <option
+              *ngFor="let branch of branches"
+              [value]="branch.id">
+              {{ branch.name }}
+            </option>
+
+          </select>
+
+          <small class="text-muted" *ngIf="branchesLoading">
+            Loading branches...
+          </small>
+
+          <small
+            class="text-danger"
+            *ngIf="form.controls.branchId.touched &&
+                   form.controls.branchId.invalid">
+            Please select a branch.
+          </small>
+
+          <small
+            class="text-muted"
+            *ngIf="!branchesLoading && !branches.length">
+            {{ isSuperAdmin && !selectedGymId
+              ? 'Please select a gym group first.'
+              : 'No branches available.' }}
+          </small>
+        </div>
+
+        <!-- Membership Plan -->
+        <div class="form-group">
+          <label>Membership Plan</label>
+
+          <input
+            type="text"
+            formControlName="membershipPlan"
+            placeholder="Monthly, Quarterly, Annual">
+        </div>
+
+        <!-- Enquiry Source -->
+        <div class="form-group">
+          <label>Enquiry Source <span>*</span></label>
+
+          <select formControlName="enquirySource">
+            <option value="">Select Enquiry Source</option>
+            <option value="Walk-in">Walk-in</option>
+            <option value="Website">Website</option>
+            <option value="Phone">Phone</option>
+            <option value="Referral">Referral</option>
+            <option value="Social Media">Social Media</option>
+            <option value="Advertisement">Advertisement</option>
+          </select>
+        </div>
+
+        <!-- Follow-up Date -->
+        <div class="form-group">
+          <label>Follow-up Date</label>
+
+          <input
+            type="date"
+            formControlName="followUpDate">
+        </div>
+
+        <!-- Status -->
+        <div class="form-group" *ngIf="id">
+          <label>Enquiry Status</label>
+
+          <select formControlName="status">
+            <option [ngValue]="statuses.New">New</option>
+            <option [ngValue]="statuses.Contacted">Contacted</option>
+            <option [ngValue]="statuses.FollowUp">Follow-up</option>
+            <option [ngValue]="statuses.Lost">Lost</option>
+          </select>
+        </div>
+
+        <!-- Remarks -->
+        <div class="form-group full-width">
+          <label>Remarks</label>
+
+          <textarea
+            rows="3"
+            formControlName="remarks"
+            maxlength="1000"
+            placeholder="Enter enquiry remarks or follow-up notes...">
+          </textarea>
+        </div>
+
+      </div>
+
+      <!-- Actions -->
+      <div class="form-actions">
+
+        <button
+          type="button"
+          class="btn-light"
+          (click)="cancel()">
+          Cancel
+        </button>
+
+        <button
+          type="submit"
+          class="btn-primary"
+          [disabled]="saving ||
+                     form.invalid ||
+                     branchesLoading ||
+                     (isSuperAdmin && !selectedGymId)">
+
+          {{ saving ? 'Saving...' : (id ? 'Update Enquiry' : 'Create Enquiry') }}
+
+        </button>
+
+      </div>
+
+    </form>
+  </div>
+</div>

@@ -3,5 +3,5 @@ using MediatR;
 
 namespace FitCore.Application.Features.GymGroups.Queries
 {
-    public record GetGymGroupsQuery(bool IncludeInactive = false) : IRequest<List<GymGroupDto>>;
+    public record GetGymGroupsQuery(bool IncludeInactive = false, Guid? GymId = null) : IRequest<List<GymGroupDto>>;
 }

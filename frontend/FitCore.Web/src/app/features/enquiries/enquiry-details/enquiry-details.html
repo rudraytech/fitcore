@@ -1,0 +1,219 @@
+
+<div class="enquiry-details-page">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb">
+        <span>Dashboard</span>
+        <i class="bi bi-chevron-right"></i>
+        <span>Enquiries</span>
+        <i class="bi bi-chevron-right"></i>
+        <span class="active">Details</span>
+      </div>
+
+      <h2>Enquiry Details</h2>
+      <p>View and review prospective member information.</p>
+    </div>
+
+    <button type="button" class="btn-light" (click)="back()">
+      <i class="bi bi-arrow-left"></i>
+      Back
+    </button>
+  </div>
+
+  <!-- Loading -->
+  <div class="loading-state" *ngIf="loading">
+    <div class="spinner-border" role="status"></div>
+    <span>Loading enquiry details...</span>
+  </div>
+
+  <!-- Enquiry Details -->
+  <div class="details-card" *ngIf="!loading && enquiry">
+
+    <!-- Profile Header -->
+    <div class="details-header">
+      <div class="member-avatar">
+        {{ enquiry.name }}
+      </div>
+
+      <div class="member-heading">
+        <h3>{{ enquiry.name }}</h3>
+        <span class="enquiry-number">
+          {{ enquiry.enquiryNumber }}
+        </span>
+      </div>
+
+      <div class="status-wrapper">
+        <span
+          class="status-badge"
+          [ngClass]="{
+            'new': enquiry.status === EnquiryStatus.New,
+            'contacted': enquiry.status === EnquiryStatus.Contacted,
+            'followup': enquiry.status === EnquiryStatus.FollowUp,
+            'converted': enquiry.status === EnquiryStatus.Converted,
+            'lost': enquiry.status === EnquiryStatus.Lost
+          }">
+          {{ EnquiryStatus[enquiry.status] }}
+        </span>
+      </div>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <!-- Contact Information -->
+    <div class="details-section">
+      <div class="section-heading">
+        <div class="section-icon">
+          <i class="bi bi-person-lines-fill"></i>
+        </div>
+        <div>
+          <h5>Contact Information</h5>
+          <p>Prospective member contact details</p>
+        </div>
+      </div>
+
+      <div class="details-grid">
+
+        <div class="detail-item">
+          <label>Full Name</label>
+          <p>{{ enquiry.name || '-' }}</p>
+        </div>
+
+        <div class="detail-item">
+          <label>Mobile Number</label>
+          <p>
+            <i class="bi bi-telephone"></i>
+            {{ enquiry.mobileNumber || '-' }}
+          </p>
+        </div>
+
+        <div class="detail-item">
+          <label>Email Address</label>
+          <p>
+            <i class="bi bi-envelope"></i>
+            {{ enquiry.email || '-' }}
+          </p>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <!-- Enquiry Information -->
+    <div class="details-section">
+      <div class="section-heading">
+        <div class="section-icon">
+          <i class="bi bi-clipboard-data"></i>
+        </div>
+        <div>
+          <h5>Enquiry Information</h5>
+          <p>Enquiry source and membership interest</p>
+        </div>
+      </div>
+
+      <div class="details-grid">
+
+        <div class="detail-item">
+          <label>Enquiry Number</label>
+          <p>{{ enquiry.enquiryNumber || '-' }}</p>
+        </div>
+
+        <div class="detail-item">
+          <label>Enquiry Source</label>
+          <p>{{ enquiry.enquirySource || '-' }}</p>
+        </div>
+
+        <div class="detail-item">
+          <label>Membership Plan</label>
+          <p>{{ enquiry.membershipPlan || '-' }}</p>
+        </div>
+
+        <div class="detail-item">
+          <label>Enquiry Date</label>
+          <p>
+            <i class="bi bi-calendar3"></i>
+            {{ enquiry.enquiryDate | date:'dd-MMM-yyyy' }}
+          </p>
+        </div>
+
+        <div class="detail-item">
+          <label>Follow-up Date</label>
+          <p>
+            <i class="bi bi-calendar-check"></i>
+            {{ enquiry.followUpDate ? (enquiry.followUpDate | date:'dd-MMM-yyyy') : '-' }}
+          </p>
+        </div>
+
+        <div class="detail-item">
+          <label>Status</label>
+          <p>{{ EnquiryStatus[enquiry.status] }}</p>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Conversion Information -->
+    <div class="section-divider" *ngIf="enquiry.memberId"></div>
+
+    <div class="details-section" *ngIf="enquiry.memberId">
+      <div class="section-heading">
+        <div class="section-icon">
+          <i class="bi bi-person-check"></i>
+        </div>
+        <div>
+          <h5>Conversion Information</h5>
+          <p>Member details after conversion</p>
+        </div>
+      </div>
+
+      <div class="details-grid">
+        <div class="detail-item">
+          <label>Converted Member ID</label>
+          <p>{{ enquiry.memberId }}</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <!-- Remarks -->
+    <div class="details-section">
+      <div class="section-heading">
+        <div class="section-icon">
+          <i class="bi bi-chat-left-text"></i>
+        </div>
+        <div>
+          <h5>Remarks</h5>
+          <p>Additional enquiry notes</p>
+        </div>
+      </div>
+
+      <div class="remarks-box">
+        {{ enquiry.remarks || 'No remarks available.' }}
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="details-footer">
+      <button type="button" class="btn-light" (click)="back()">
+        <i class="bi bi-arrow-left"></i>
+        Back to Enquiries
+      </button>
+    </div>
+
+  </div>
+
+  <!-- No Data -->
+  <div class="empty-state" *ngIf="!loading && !enquiry">
+    <i class="bi bi-inbox"></i>
+    <h4>Enquiry Not Found</h4>
+    <p>The requested enquiry could not be found.</p>
+
+    <button type="button" class="btn-primary" (click)="back()">
+      Back to Enquiries
+    </button>
+  </div>
+
+</div>

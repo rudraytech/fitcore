@@ -17,10 +17,16 @@ namespace FitCore.Application.Features.GymGroups.Handlers
 
         public async Task<List<GymGroupDto>> Handle(GetGymGroupsQuery request, CancellationToken cancellationToken)
         {
-            var query = _context.Gyms.AsNoTracking();
+            var query = _context.Gyms.AsQueryable();
 
             if (!request.IncludeInactive)
                 query = query.Where(x => !x.IsDeleted);
+
+            // Restrict users to their associated Gym Group.
+            if (request.GymId.HasValue)
+            {
+                query = query.Where(x => x.ID == request.GymId.Value);
+            }
 
             return await query.OrderBy(x => x.Name)
                 .Select(x => new GymGroupDto

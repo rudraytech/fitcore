@@ -3,6 +3,7 @@ using FitCore.Application.Common.Interfaces;
 using FitCore.Domain.Common;
 using FitCore.Domain.Entities;
 using FitCore.Infrastructure.Identity;
+using FitCore.Infrastructure.Persistence.Configurations;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -41,20 +42,18 @@ namespace FitCore.Infrastructure.Persistence.Context
         public DbSet<MemberExerciseSetLog> MemberExerciseSetLogs => Set<MemberExerciseSetLog>();
         public DbSet<Payment> Payments => Set<Payment>();
         public DbSet<Expense> Expenses => Set<Expense>();
+        public DbSet<Enquiry> Enquiries => Set<Enquiry>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
 
-            modelBuilder.ApplyConfigurationsFromAssembly(
-                typeof(FitCoreDbContext).Assembly);
+            modelBuilder.ApplyConfigurationsFromAssembly(typeof(FitCoreDbContext).Assembly);
+
+            modelBuilder.ApplyConfiguration(new EnquiryConfiguration());
 
             // Gym -> Branch
-            modelBuilder.Entity<Branch>()
-                .HasOne(x => x.Gym)
-                .WithMany(x => x.Branches)
-                .HasForeignKey(x => x.GymId)
-                .OnDelete(DeleteBehavior.NoAction);
+            modelBuilder.Entity<Branch>().HasOne(x => x.Gym).WithMany(x => x.Branches).HasForeignKey(x => x.GymId).OnDelete(DeleteBehavior.NoAction);
 
             // Gym -> Member
             modelBuilder.Entity<Member>()
@@ -96,30 +95,22 @@ namespace FitCore.Infrastructure.Persistence.Context
             });
 
             // Identity tables
-            modelBuilder.Entity<ApplicationUser>()
-                .ToTable("FitCoreUsers");
+            modelBuilder.Entity<ApplicationUser>().ToTable("FitCoreUsers");
 
-            modelBuilder.Entity<IdentityRole<Guid>>()
-                .ToTable("FitCoreRoles");
+            modelBuilder.Entity<IdentityRole<Guid>>().ToTable("FitCoreRoles");
 
-            modelBuilder.Entity<IdentityUserRole<Guid>>()
-                .ToTable("FitCoreUserRoles");
+            modelBuilder.Entity<IdentityUserRole<Guid>>().ToTable("FitCoreUserRoles");
 
-            modelBuilder.Entity<IdentityUserClaim<Guid>>()
-                .ToTable("FitCoreUserClaims");
+            modelBuilder.Entity<IdentityUserClaim<Guid>>().ToTable("FitCoreUserClaims");
 
-            modelBuilder.Entity<IdentityRoleClaim<Guid>>()
-                .ToTable("FitCoreRoleClaims");
+            modelBuilder.Entity<IdentityRoleClaim<Guid>>().ToTable("FitCoreRoleClaims");
 
-            modelBuilder.Entity<IdentityUserLogin<Guid>>()
-                .ToTable("FitCoreUserLogins");
+            modelBuilder.Entity<IdentityUserLogin<Guid>>().ToTable("FitCoreUserLogins");
 
-            modelBuilder.Entity<IdentityUserToken<Guid>>()
-                .ToTable("FitCoreUserTokens");
+            modelBuilder.Entity<IdentityUserToken<Guid>>().ToTable("FitCoreUserTokens");
         }
 
-        public override Task<int> SaveChangesAsync(
-    CancellationToken cancellationToken = default)
+        public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
         {
             var currentUserId = _currentUserService.UserId;
             var now = DateTime.UtcNow;

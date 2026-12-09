@@ -29,155 +29,168 @@ export class Sidebar {
 
   expandedMenus: string[] = [];
    // Define which roles can access each menu.
-  private readonly allMenus: MenuItem[] = [
-    {
-      title: 'Dashboard',
-      route: '/dashboard',
-      icon: '▦',
-      roles: [
-        'SuperAdmin', 'Admin', 'GymAdmin', 'BranchAdmin',
-        'Receptionist', 'Accountant', 'HRManager',
-        'Trainer', 'Member'
-      ]
-    },
-    {
-      title: 'Gym Management',
-      route: '/gyms',
-      icon: '🏢',
-      roles: ['SuperAdmin']
-    },
-    {
-      title: 'Branch Management',
-      route: '/branches',
-      icon: '🏬',
-      roles: ['SuperAdmin', 'Admin', 'GymAdmin']
-    },
-    {
-      title: 'User Management',
-      route: '/users',
-      icon: '👥',
-      roles: ['SuperAdmin', 'Admin', 'GymAdmin', 'BranchAdmin']
-    },
-    {
-      title: 'Masters',
-      route: '/masters',
-      icon: '📚',
-      roles: ['SuperAdmin'],
-      children: [
-        { title: 'Country', route: '/countries' },
-        { title: 'State', route: '/states' },
-        { title: 'City', route: '/cities' },
-        { title: 'Postal Code', route: '/postal-codes' }
-      ]
-    },
-    {
-      title: 'Roles & Permissions',
-      route: '/roles-permissions',
-      icon: '🔐',
-      roles: ['SuperAdmin']
-    },
-    {
-      title: 'Employees',
-      route: '/employees',
-      icon: '🧑‍💼',
-      roles: ['SuperAdmin', 'Admin', 'GymAdmin', 'BranchAdmin', 'HRManager']
-    },
-    {
-      title: 'Members',
-      route: '/members',
-      icon: '👤',
-      roles: [
-        'SuperAdmin', 'Admin', 'GymAdmin', 'BranchAdmin', 'Receptionist'
-      ]
-    },
-    {
-      title: 'My Members',
-      route: '/my-members',
-      icon: '👥',
-      roles: ['Trainer']
-    },
-    {
-      title: 'Attendance',
-      route: '/attendance',
-      icon: '📅',
-      roles: [
-        'SuperAdmin', 'Admin', 'GymAdmin', 'BranchAdmin',
-        'Receptionist', 'HRManager', 'Trainer'
-      ]
-    },
-    {
-      title: 'Membership Plans',
-      route: '/membership-plans',
-      icon: '📋',
-      roles: ['SuperAdmin', 'Admin', 'GymAdmin', 'BranchAdmin', 'Receptionist']
-    },
-    {
-      title: 'My Membership',
-      route: '/my-membership',
-      icon: '📋',
-      roles: ['Member']
-    },
-    {
-      title: 'Workout Plans',
-      route: '/workout-plans',
-      icon: '💪',
-      roles: ['SuperAdmin', 'Admin', 'GymAdmin', 'BranchAdmin', 'Trainer', 'Member']
-    },
-    {
-      title: 'Payments',
-      route: '/payments',
-      icon: '💳',
-      roles: [
-        'SuperAdmin', 'Admin', 'GymAdmin', 'BranchAdmin',
-        'Receptionist', 'Accountant'
-      ]
-    },
-    {
-      title: 'My Payments',
-      route: '/my-payments',
-      icon: '💳',
-      roles: ['Member']
-    },
-    {
-      title: 'Expenses',
-      route: '/expenses',
-      icon: '💰',
-      roles: ['SuperAdmin', 'Admin', 'GymAdmin', 'Accountant']
-    },
-    {
-      title: 'Reports',
-      route: '/reports',
-      icon: '📊',
-      roles: [
-        'SuperAdmin', 'Admin', 'GymAdmin', 'BranchAdmin', 'Accountant', 'HRManager'
-      ]
-    },
-    {
-      title: 'HR Reports',
-      route: '/hr-reports',
-      icon: '📊',
-      roles: ['HRManager']
-    },
-    {
-      title: 'My Profile',
-      route: '/my-profile',
-      icon: '👤',
-      roles: ['Member']
-    },
-    {
-      title: 'My Attendance',
-      route: '/my-attendance',
-      icon: '📅',
-      roles: ['Member']
-    },
-    {
-      title: 'Settings',
-      route: '/settings',
-      icon: '⚙',
-      roles: ['SuperAdmin', 'Admin', 'GymAdmin', 'BranchAdmin']
-    }
-  ];
-  private router = inject(Router);
+  
+private readonly allMenus: MenuItem[] = [
+  {
+    title: 'Dashboard',
+    route: '/dashboard',
+    icon: '▦',
+    roles: [
+      'SuperAdmin', 'Admin', 'GymAdmin', 'BranchAdmin',
+      'Receptionist', 'Accountant', 'HRManager',
+      'Trainer', 'Member'
+    ]
+  },
+  {
+    title: 'Gym Management',
+    route: '/gyms',
+    icon: '🏢',
+    roles: ['SuperAdmin']
+  },
+  {
+    title: 'Branch Management',
+    route: '/branches',
+    icon: '🏬',
+    roles: ['SuperAdmin', 'Admin', 'GymAdmin']
+  },
+  {
+    title: 'User Management',
+    route: '/users',
+    icon: '👥',
+    roles: ['SuperAdmin', 'Admin', 'GymAdmin', 'BranchAdmin']
+  },
+  {
+    title: 'Masters',
+    route: '/masters',
+    icon: '📚',
+    roles: ['SuperAdmin'],
+    children: [
+      { title: 'Country', route: '/countries' },
+      { title: 'State', route: '/states' },
+      { title: 'City', route: '/cities' },
+      { title: 'Postal Code', route: '/postal-codes' }
+    ]
+  },
+  {
+    title: 'Roles & Permissions',
+    route: '/roles-permissions',
+    icon: '🔐',
+    roles: ['SuperAdmin']
+  },
+  {
+    title: 'Employees',
+    route: '/employees',
+    icon: '🧑‍💼',
+    roles: ['SuperAdmin', 'Admin', 'GymAdmin', 'BranchAdmin', 'HRManager']
+  },
+
+  // Enquiry Management
+  {
+    title: 'Enquiries',
+    route: '/enquiries',
+    icon: '📩',
+    roles: [
+      'SuperAdmin', 'Admin', 'GymAdmin',
+      'BranchAdmin', 'Receptionist'
+    ]
+  },
+
+  {
+    title: 'Members',
+    route: '/members',
+    icon: '👤',
+    roles: [
+      'SuperAdmin', 'Admin', 'GymAdmin', 'BranchAdmin', 'Receptionist'
+    ]
+  },
+  {
+    title: 'My Members',
+    route: '/my-members',
+    icon: '👥',
+    roles: ['Trainer']
+  },
+  {
+    title: 'Attendance',
+    route: '/attendance',
+    icon: '📅',
+    roles: [
+      'SuperAdmin', 'Admin', 'GymAdmin', 'BranchAdmin',
+      'Receptionist', 'HRManager', 'Trainer'
+    ]
+  },
+  {
+    title: 'Membership Plans',
+    route: '/membership-plans',
+    icon: '📋',
+    roles: ['SuperAdmin', 'Admin', 'GymAdmin', 'BranchAdmin', 'Receptionist']
+  },
+  {
+    title: 'My Membership',
+    route: '/my-membership',
+    icon: '📋',
+    roles: ['Member']
+  },
+  {
+    title: 'Workout Plans',
+    route: '/workout-plans',
+    icon: '💪',
+    roles: ['SuperAdmin', 'Admin', 'GymAdmin', 'BranchAdmin', 'Trainer', 'Member']
+  },
+  {
+    title: 'Payments',
+    route: '/payments',
+    icon: '💳',
+    roles: [
+      'SuperAdmin', 'Admin', 'GymAdmin', 'BranchAdmin',
+      'Receptionist', 'Accountant'
+    ]
+  },
+  {
+    title: 'My Payments',
+    route: '/my-payments',
+    icon: '💳',
+    roles: ['Member']
+  },
+  {
+    title: 'Expenses',
+    route: '/expenses',
+    icon: '💰',
+    roles: ['SuperAdmin', 'Admin', 'GymAdmin', 'Accountant']
+  },
+  {
+    title: 'Reports',
+    route: '/reports',
+    icon: '📊',
+    roles: [
+      'SuperAdmin', 'Admin', 'GymAdmin', 'BranchAdmin', 'Accountant', 'HRManager'
+    ]
+  },
+  {
+    title: 'HR Reports',
+    route: '/hr-reports',
+    icon: '📊',
+    roles: ['HRManager']
+  },
+  {
+    title: 'My Profile',
+    route: '/my-profile',
+    icon: '👤',
+    roles: ['Member']
+  },
+  {
+    title: 'My Attendance',
+    route: '/my-attendance',
+    icon: '📅',
+    roles: ['Member']
+  },
+  {
+    title: 'Settings',
+    route: '/settings',
+    icon: '⚙',
+    roles: ['SuperAdmin', 'Admin', 'GymAdmin', 'BranchAdmin']
+  }
+];
+ private router = inject(Router);
   expandedMenu = 'master';
 
   get menuItems(): MenuItem[] {
